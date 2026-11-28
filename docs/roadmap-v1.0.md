@@ -126,7 +126,7 @@
 - [x] 启动实测 57–64ms；1000 事件恢复 9.8ms；10 万文件搜索按平台口径验收：Linux `<3s`（无 rg 1.19s / 有 rg 0.22s，通过）、Windows 有 rg `<5s`（4.7s，通过）、Windows 无 rg 仅要求可用 + doctor 提示（25.7s，不设硬时延）；已修复 rg 无命中双扫，详见 `docs/perf-baseline.md` (M)
 - [~] 30 个失败场景表 + 7 类极端输入映射（`docs/failure-scenarios.md`）；G1–G7 已修复、断流续写已接入；`go test ./...` 与 9 条 `HB_E2E=1` 二进制测试全绿，断网/只读/10MB 单行/50 万字（峰值 34–41MB）已实测；仅剩磁盘满（需管理员/VHD，rc.1 已知限制）；E2 1M 文件（3.48s）、E3 10 分钟超时（600.2s）、权限 ACL 与 Windows junction 均已实测 (L)
 - [x] `golangci-lint` 进 CI；staticcheck U1000/deadcode 清零（2026-11-28：golangci-lint v2.15.0、staticcheck v0.8.2、deadcode v0.53.0 本地全绿；CI run 46122715115 的 lint/build/e2e/govuln 全部通过）(M)
-- [—] 30 个连续自然日真实自用：**用户明确放弃执行，未验证**；开发期 61 条记录不冒充连续 30 天 (L)
+- [—] 30 个连续自然日真实自用：**用户明确放弃执行，未验证**；开发期 62 条记录不冒充连续 30 天 (L)
 - [—] 3 人陌生测试 ≥2/3：**用户明确放弃执行，未验证**；脚本保留在 `docs/stranger-test.md` (L)
 
 验收：手册 TA01–TA12、TD01–TD07 与 §6.3 全部硬指标。
@@ -147,7 +147,7 @@
 - [x] 代码签名未购买；按 OR 条件采用 README 明确 SmartScreen 说明 + SHA256/checksums（证书仍可选）(M)
 - [~] 回滚方案：README 已写手动回滚、保留最近 2 个版本、会话升级前 `.bak` 流程；当前 schema v1，尚未触发真实 schema 升级 (M)
 - [x] `hb doctor --fix` 覆盖损坏配置：坏 JSON 重建、旧文件备份 `config.json.bak`、默认 `api_key_env` 验证；Windows 二进制 e2e 与 CI run `46160457664` 通过 (S)
-- [~] 发布 `v1.0.0-rc.1`，跑 release checklist；已明确记录人类门禁放弃与已知限制 (M)
+- [x] `v1.0.0-rc.1` 已发布为 prerelease（tag `033106b`，https://github.com/MC5lan/HonestBoy-CLI/releases/tag/v1.0.0-rc.1；latest 仍为 v0.4.0）(M)
 - [ ] `v1.0.0` tag、release notes、`docs/frozen-scope.md` 与实际能力一致 (M)
 
 验收：手册 TB01–TB12 与 §6.3.4/§6.5；三项发布门（功能/质量/经济）全绿。

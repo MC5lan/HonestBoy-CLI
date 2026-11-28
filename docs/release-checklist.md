@@ -2,9 +2,9 @@
 
 发布前必须全绿：
 
-> CI 的 `HB_RELEASE_VERSION` 要同步指向当前已发布版本，`HB_UPGRADE_FROM` 指上一已发布版本；
-> 每个 release job 会下载对应 zip，校验 SHA256、解压并跑二进制 smoke，再执行旧版 → 新版的真实升级。
-> 发布新版本后先更新这两个变量，再打 tag。
+> CI 的 `HB_RELEASE_VERSION` 是产物验证目标（可以是 rc），`HB_UPGRADE_FROM`/`HB_UPGRADE_TO` 是稳定升级对；
+> 每个 release job 会下载 `HB_RELEASE_VERSION` 的 zip，校验 SHA256、解压并跑二进制 smoke，
+> 再用稳定版执行旧版 → 新版升级。发布新版本后先更新这些变量，再打 tag。
 
 ```powershell
 make release-check   # build + vet + test + checkdeps + e2e
@@ -183,3 +183,15 @@ Windows 下旧文件先改名为 `hb.exe.old`，下次启动自动清理。
 - winget/scoop 0.4.0 清单已生成并回填真实 SHA256。外部 winget PR #489065 仍是 0.3.1（已 Validation-Completed，等待 moderator）；0.4.0 的 winget PR 待其合并后再提，避免同包双 PR。
 - 本机安装 0.4.0（旧 0.3.1 备份为 `hb.exe.0.3.1.bak`）；`hb probe`、`hb upgrade --check` 通过。
 - 说明：goreleaser 仍未在本机运行；产物用相同 ldflags 手工交叉编译。
+
+## 2026-11-29 v1.0.0-rc.1 发布记录（prerelease）
+
+- tag/commit `033106b`；Release：https://github.com/MC5lan/HonestBoy-CLI/releases/tag/v1.0.0-rc.1
+- 已标记 **prerelease**，`releases/latest` 仍为 `v0.4.0`；`hb upgrade` 不会把 rc 当稳定版。
+- 三个 zip + `checksums.txt` 已上传：
+  - windows/amd64 `df358e593980d497a4c0d1c117fc182ea161c1c48e0010bdc7a4ede22414e5d7`
+  - windows/arm64 `28daabf5457a17cf45832715336bc6cb852e5dc1b4204cc6f7a90cb424ba9bf5`
+  - linux/amd64 `6674e93b5f43a0ed41177ab1b6b9ff59f8d7d79941be54bfc8fdb159c718236c`
+- tag CI `46171908360` 重跑后全绿；Windows amd64 rc zip 本地 clean-install smoke 通过。
+- 已知限制：30 天自用/3 人陌生人按产品决定放弃（未验证）；F06 磁盘满未实测；winget 干净 VM 等 #489065；未签名，采用 SmartScreen 说明 + SHA256；Windows 无 rg 10 万搜索约 25.7s。
+- 说明：本次 goreleaser 已在本机实际执行；发布 notes 已补已知限制。

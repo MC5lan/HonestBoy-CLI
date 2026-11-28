@@ -1,9 +1,10 @@
 name: ci
 on: [push, pull_request]
 env:
-  # Published artifacts under test; bump both after cutting a new release.
-  HB_RELEASE_VERSION: v0.4.0
+  # Artifact under test, then the stable old/new pair for upgrade smoke.
+  HB_RELEASE_VERSION: v1.0.0-rc.1
   HB_UPGRADE_FROM: v0.3.1
+  HB_UPGRADE_TO: v0.4.0
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -56,7 +57,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
-          bash scripts/smoke-upgrade.sh "$HB_UPGRADE_FROM" "$HB_RELEASE_VERSION" linux_amd64 2>&1 | tee /tmp/upgrade-smoke.log
+          bash scripts/smoke-upgrade.sh "$HB_UPGRADE_FROM" "$HB_UPGRADE_TO" linux_amd64 2>&1 | tee /tmp/upgrade-smoke.log
           code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
             tail -n 15 /tmp/upgrade-smoke.log | while IFS= read -r line; do echo "::error::${line}"; done
@@ -86,7 +87,7 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./scripts/smoke-upgrade.ps1 -From "$env:HB_UPGRADE_FROM" -To "$env:HB_RELEASE_VERSION" -Platform windows_arm64
+        run: ./scripts/smoke-upgrade.ps1 -From "$env:HB_UPGRADE_FROM" -To "$env:HB_UPGRADE_TO" -Platform windows_arm64
 
   scoop-windows:
     runs-on: windows-latest
@@ -95,7 +96,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Scoop install/upgrade/uninstall smoke
         shell: pwsh
-        run: ./scripts/smoke-scoop.ps1 -From "$env:HB_UPGRADE_FROM" -To "$env:HB_RELEASE_VERSION"
+        run: ./scripts/smoke-scoop.ps1 -From "$env:HB_UPGRADE_FROM" -To "$env:HB_UPGRADE_TO"
 
   e2e-windows:
     runs-on: windows-latest
@@ -117,7 +118,7 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./scripts/smoke-upgrade.ps1 -From "$env:HB_UPGRADE_FROM" -To "$env:HB_RELEASE_VERSION" -Platform windows_amd64
+        run: ./scripts/smoke-upgrade.ps1 -From "$env:HB_UPGRADE_FROM" -To "$env:HB_UPGRADE_TO" -Platform windows_amd64
       - name: dependency direction
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/checkdeps.ps1
 

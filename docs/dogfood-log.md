@@ -30,6 +30,9 @@ TD06 要求累计 30 条真实使用中的“今天哪不舒服”。当前是�
     首次 CI 因 PowerShell 解析 checksums 的方式失败，改为落盘 + 简单后缀匹配后通过（run `46169427908`）。
 61. 真实 TUI 截图反馈正文几乎不可读：配置是 `theme=light`，但终端是深色背景。已把实际配置切到 dark；
     代码增加终端背景检测，显式主题相反时临时纠正并提示 `/theme`，避免再次出现暗字。
+62. v1.0.0-rc.1 发布：tag/Release 已推送并标 prerelease，三平台 zip/checksums 上传；
+    GoReleaser 建 release 时曾短暂把 rc 当 latest，导致 Windows 升级 smoke 失败；标 prerelease 后重跑全绿。
+    人类门禁按产品决定放弃，已知限制写入 release notes，不冒充通过。
 
 ## 2026-11-24
 
