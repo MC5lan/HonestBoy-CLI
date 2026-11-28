@@ -6,7 +6,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	iofs "io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -33,6 +35,15 @@ var ignoredDirs = map[string]bool{
 
 func failResult(msg string) (Result, error) {
 	return Result{OK: false, Output: msg, Provenance: core.ProvObserved}, nil
+}
+
+// ioPermissionAdvice 把 ACL/权限拒绝变成可操作提示；CLI 只显示错误前几十个字符，
+// 所以建议必须放在系统原文之前。
+func ioPermissionAdvice(err error) string {
+	if errors.Is(err, iofs.ErrPermission) || os.IsPermission(err) {
+		return "（HB-IO-001：检查路径权限/ACL、只读属性与是否被占用）"
+	}
+	return ""
 }
 
 func sha256Hex(b []byte) string {
@@ -95,7 +106,7 @@ func (t *ReadFileTool) Run(ctx context.Context, args json.RawMessage) (Result, e
 	}
 	info, err := t.sb.Stat(a.Path)
 	if err != nil {
-		return failResult("读取失败: " + err.Error())
+		return failResult("读取失败" + ioPermissionAdvice(err) + ": " + err.Error())
 	}
 	if info.IsDir() {
 		return failResult("这是一个目录，请用 list_dir")
@@ -105,7 +116,7 @@ func (t *ReadFileTool) Run(ctx context.Context, args json.RawMessage) (Result, e
 	}
 	data, err := t.sb.ReadFile(a.Path)
 	if err != nil {
-		return failResult("读取失败: " + err.Error())
+		return failResult("读取失败" + ioPermissionAdvice(err) + ": " + err.Error())
 	}
 	if bytes.Contains(data[:min(len(data), 8192)], []byte{0}) {
 		return failResult(ErrBinaryFile.Error())
