@@ -39,6 +39,23 @@ jobs:
       - name: linux amd64 binary smoke
         run: bash scripts/smoke-linux.sh "$RUNNER_TEMP/hb"
 
+  smoke-windows-arm64:
+    runs-on: windows-11-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.27' }
+      - name: show target
+        shell: pwsh
+        run: go env GOOS GOARCH
+      - name: build real arm64 binary
+        shell: pwsh
+        run: go build -trimpath -o "$env:RUNNER_TEMP\hb.exe" ./cmd/hb
+      - name: windows arm64 binary smoke
+        shell: pwsh
+        run: ./scripts/smoke-windows.ps1 -Hb "$env:RUNNER_TEMP\hb.exe"
+
   e2e-windows:
     runs-on: windows-latest
     steps:
