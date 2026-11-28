@@ -137,7 +137,7 @@
 
 依赖：M5 全绿。目标：干净机器能装、能升级、能卸载、能回滚。
 
-- [~] Windows amd64 e2e + Linux amd64 CI 真实二进制 smoke 已通过（CI #68 / `0404058`）；Windows arm64 与真实服务器待跑 (M)
+- [x] Windows amd64 e2e、Windows arm64（GitHub `windows-11-arm`）、Linux amd64 三平台真实二进制 smoke 全部通过（CI #70 / `5c4a658`；均为真实运行，不是交叉编译）(M)
 - [ ] 代码签名或明确 SmartScreen 说明；README 公布 SHA256 (M)
 - [ ] 回滚方案：保留上 2 个版本下载；会话格式升级前 `.bak` (M)
 - [ ] `hb doctor --fix` 覆盖损坏配置 (S)

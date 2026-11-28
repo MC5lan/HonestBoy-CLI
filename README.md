@@ -235,6 +235,7 @@ go test ./...        # 单测 + 回放 + 模糊种子
 make e2e             # 真实二进制 + HTTP 模型桩
 make release-check   # build + vet + test + checkdeps + e2e
 bash scripts/smoke-linux.sh ./bin/hb   # Linux/CI 真实二进制 smoke
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-windows.ps1 .\bin\hb.exe  # Windows
 ```
 
 判定逻辑只放在 `internal/core`（纯函数、仅标准库），UI 不写判定；
