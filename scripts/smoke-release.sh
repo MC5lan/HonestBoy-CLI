@@ -14,7 +14,8 @@ fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 asset="hb_${version#v}_${platform}.zip"
 base="https://github.com/MC5lan/HonestBoy-CLI/releases/download/${version}"
-work="$(mktemp -d)"
+# Prefer RUNNER_TEMP on CI; some hardened /tmp mounts are noexec.
+work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/hb-release.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
 echo "== release $version / $asset =="
@@ -40,4 +41,5 @@ if [[ -z "$bin" ]]; then
   exit 1
 fi
 chmod +x "$bin"
+echo "binary: $bin"
 bash "$root/scripts/smoke-linux.sh" "$bin"
