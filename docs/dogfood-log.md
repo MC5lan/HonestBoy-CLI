@@ -33,6 +33,8 @@ TD06 要求累计 30 条真实使用中的“今天哪不舒服”。当前是�
 62. v1.0.0-rc.1 发布：tag/Release 已推送并标 prerelease，三平台 zip/checksums 上传；
     GoReleaser 建 release 时曾短暂把 rc 当 latest，导致 Windows 升级 smoke 失败；标 prerelease 后重跑全绿。
     人类门禁按产品决定放弃，已知限制写入 release notes，不冒充通过。
+63. 本机覆盖安装 rc.1（旧 0.4.0 备份为 `hb.exe.0.4.0.bak`）；main CI 三平台 rc.1 产物 smoke 通过。
+    当前配置 `theme=dark`，重开 TUI 即可验证对比度修复。
 
 ## 2026-11-24
 

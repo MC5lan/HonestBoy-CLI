@@ -192,6 +192,7 @@ Windows 下旧文件先改名为 `hb.exe.old`，下次启动自动清理。
   - windows/amd64 `df358e593980d497a4c0d1c117fc182ea161c1c48e0010bdc7a4ede22414e5d7`
   - windows/arm64 `28daabf5457a17cf45832715336bc6cb852e5dc1b4204cc6f7a90cb424ba9bf5`
   - linux/amd64 `6674e93b5f43a0ed41177ab1b6b9ff59f8d7d79941be54bfc8fdb159c718236c`
-- tag CI `46171908360` 重跑后全绿；Windows amd64 rc zip 本地 clean-install smoke 通过。
+- tag CI `46171908360` 重跑后全绿；main CI `46172622071` 已在 Linux/Windows amd64/arm64 下载 rc.1 zip 并跑 clean-install smoke。
+- Windows amd64 rc zip 本地 clean-install smoke 通过；本机已覆盖安装 rc.1，旧 0.4.0 备份为 `hb.exe.0.4.0.bak`。
 - 已知限制：30 天自用/3 人陌生人按产品决定放弃（未验证）；F06 磁盘满未实测；winget 干净 VM 等 #489065；未签名，采用 SmartScreen 说明 + SHA256；Windows 无 rg 10 万搜索约 25.7s。
 - 说明：本次 goreleaser 已在本机实际执行；发布 notes 已补已知限制。
