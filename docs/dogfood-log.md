@@ -17,6 +17,8 @@ TD06 要求累计 30 条真实使用中的“今天哪不舒服”。当前是�
 55. 真实 release 产物 clean-install smoke：v0.4.0 三平台 zip 下载/SHA256/解压/运行通过；
     Linux 首次失败定位到 `checksums.txt` 是 CRLF，`awk` 把 `\r` 算进文件名，去 CR 后通过
     （CI run `46155540654` 全绿）。
+56. 真实升级 smoke：v0.3.1 → v0.4.0，旧版二进制在临时目录自行 `hb upgrade --dest`；
+    升级后版本正确，Windows 无 `.old` 残留，三平台 CI 通过（run `46157412552`）。
 
 ## 2026-11-24
 
