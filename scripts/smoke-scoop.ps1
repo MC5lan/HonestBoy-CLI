@@ -60,15 +60,18 @@ $bucketManifest = Join-Path $bucket 'hb.json'
 $fromVersion = $From.TrimStart('v')
 $toVersion = $To.TrimStart('v')
 $fromBase = "https://github.com/MC5lan/HonestBoy-CLI/releases/download/$From"
-$fromSums = (Invoke-WebRequest -UseBasicParsing "$fromBase/checksums.txt").Content
+$sumsFile = Join-Path $env:TEMP ("hb-sums-" + [guid]::NewGuid().ToString('N') + '.txt')
+Invoke-WebRequest -UseBasicParsing "$fromBase/checksums.txt" -OutFile $sumsFile
+$fromSums = Get-Content -LiteralPath $sumsFile
+Remove-Item -LiteralPath $sumsFile -Force
 $manifest = Get-Content -LiteralPath (Join-Path $RepoRoot 'scoop\hb.json') -Raw | ConvertFrom-Json
 $manifest.version = $fromVersion
 foreach ($arch in @('64bit', 'arm64')) {
     $platform = if ($arch -eq '64bit') { 'windows_amd64' } else { 'windows_arm64' }
     $asset = "hb_${fromVersion}_${platform}.zip"
-    $line = ($fromSums -split "`r?`n" | Where-Object { $_ -match "\s$([regex]::Escape($asset))$" } | Select-Object -First 1)
+    $line = ($fromSums | Where-Object { $_.Trim() -like "*$asset" } | Select-Object -First 1)
     if (-not $line) { throw "checksum not found for $asset" }
-    $hash = ($line -split '\s+')[0].ToLowerInvariant()
+    $hash = ($line.Trim() -split '\s+')[0].ToLowerInvariant()
     $entry = $manifest.architecture.PSObject.Properties[$arch].Value
     $entry.url = "$fromBase/$asset"
     $entry.hash = $hash
