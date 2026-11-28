@@ -11,6 +11,7 @@
 ### 质量
 
 - CI 接入 `golangci-lint` v2、`staticcheck` 与 `deadcode`；本地与 Linux CI 均清零。
+- 新增 Linux amd64 真实二进制 smoke：`--version` / `probe` / `doctor` / 无 TTY 无参数帮助。
 - 修复 `LoopGuard` 无效循环、未使用 stub/helper，以及一批 `errcheck`/`errorlint`/`noctx` 问题。
 
 ### 文档

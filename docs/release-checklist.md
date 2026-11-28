@@ -6,6 +6,7 @@
 make release-check   # build + vet + test + checkdeps + e2e
 make govuln          # govulncheck：0 个可达漏洞
 make bench           # 与 docs/perf-baseline.md 对比，退化 >20% 需说明
+bash scripts/smoke-linux.sh ./bin/hb   # Linux/CI：真实二进制 --version/probe/doctor/无 TTY 帮助
 ```
 
 ## 1. 版本与标签
