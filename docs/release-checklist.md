@@ -2,12 +2,20 @@
 
 发布前必须全绿：
 
+> CI 的 `HB_RELEASE_VERSION` 要同步指向当前已发布版本；每个 release job 会下载该版本的
+> 三平台 zip，校验 SHA256、解压并跑二进制 smoke。发布新版本后先更新这个变量，再打 tag。
+
 ```powershell
 make release-check   # build + vet + test + checkdeps + e2e
 make govuln          # govulncheck：0 个可达漏洞
 make bench           # 与 docs/perf-baseline.md 对比，退化 >20% 需说明
 bash scripts/smoke-linux.sh ./bin/hb   # Linux/CI：真实二进制 --version/probe/doctor/无 TTY 帮助
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-windows.ps1 .\bin\hb.exe  # Windows
+
+# 发布产物 clean-install：下载已发布的 zip、校验 SHA256、解压后跑同一套 smoke
+bash scripts/smoke-release.sh v0.4.0 linux_amd64
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-release.ps1 -Version v0.4.0 -Platform windows_amd64
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-release.ps1 -Version v0.4.0 -Platform windows_arm64
 ```
 
 ## 1. 版本与标签

@@ -14,6 +14,9 @@ TD06 要求累计 30 条真实使用中的“今天哪不舒服”。当前是�
     新增 Windows 真实 ACL 读拒绝/写拒绝回归（cleanup 自动恢复 ACL），本地与 CI run `46151135067` 均通过。
 54. F03 Windows junction 实测：非管理员创建 NTFS junction 指向沙箱外，`os.Root` 拒绝读取；
     新增 `TestSandboxJunctionEscape` 并进 Windows CI（run `46151951893` 全绿）。
+55. 真实 release 产物 clean-install smoke：v0.4.0 三平台 zip 下载/SHA256/解压/运行通过；
+    Linux 首次失败定位到 `checksums.txt` 是 CRLF，`awk` 把 `\r` 算进文件名，去 CR 后通过
+    （CI run `46155540654` 全绿）。
 
 ## 2026-11-24
 

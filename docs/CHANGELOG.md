@@ -14,6 +14,8 @@
 - CI 接入 `golangci-lint` v2、`staticcheck` 与 `deadcode`；本地与 Linux CI 均清零。
 - 新增 Linux amd64 与 Windows arm64 真实二进制 smoke：`--version` / `probe` / `doctor` / 无 TTY 无参数帮助；
   Windows arm64 使用 GitHub 原生 `windows-11-arm` runner，不做交叉编译。
+- 新增真实 release 产物 clean-install smoke：下载已发布 zip、校验 SHA256、解压并运行，覆盖三平台；
+  Linux 端同时修复 checksums.txt 为 CRLF 时的匹配问题。
 - 修复 `LoopGuard` 无效循环、未使用 stub/helper，以及一批 `errcheck`/`errorlint`/`noctx` 问题。
 - 新增 Windows 非管理员 junction 沙箱逃逸回归，补上 F03 在 Windows 上被跳过的真实测试。
 
