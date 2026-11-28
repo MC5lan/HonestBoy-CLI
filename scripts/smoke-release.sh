@@ -22,7 +22,8 @@ echo "== release $version / $asset =="
 curl -fsSL "$base/checksums.txt" -o "$work/checksums.txt"
 curl -fsSL "$base/$asset" -o "$work/$asset"
 
-expected="$(awk -v a="$asset" '$2 == a { print $1; exit }' "$work/checksums.txt")"
+# checksums.txt is generated on Windows and may use CRLF; strip CR before matching.
+expected="$(tr -d '\r' < "$work/checksums.txt" | awk -v a="$asset" '$2 == a { print $1; exit }')"
 if [[ -z "$expected" ]]; then
   echo "checksum entry not found for $asset" >&2
   exit 1
