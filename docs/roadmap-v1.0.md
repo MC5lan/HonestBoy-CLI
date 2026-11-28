@@ -126,7 +126,7 @@
 - [x] 启动实测 57–64ms；1000 事件恢复 9.8ms；10 万文件搜索按平台口径验收：Linux `<3s`（无 rg 1.19s / 有 rg 0.22s，通过）、Windows 有 rg `<5s`（4.7s，通过）、Windows 无 rg 仅要求可用 + doctor 提示（25.7s，不设硬时延）；已修复 rg 无命中双扫，详见 `docs/perf-baseline.md` (M)
 - [~] 30 个失败场景表 + 7 类极端输入映射（`docs/failure-scenarios.md`）；G1–G7 已修复、断流续写已接入；`go test ./...` 与 9 条 `HB_E2E=1` 二进制测试全绿，断网/只读/10MB 单行/50 万字（峰值 34–41MB）已实测；仍待磁盘满（需管理员）/百万文件/10 分钟；权限 ACL 与 Windows junction 已由 Windows CI 真实测试覆盖 (L)
 - [x] `golangci-lint` 进 CI；staticcheck U1000/deadcode 清零（2026-11-28：golangci-lint v2.15.0、staticcheck v0.8.2、deadcode v0.53.0 本地全绿；CI run 46122715115 的 lint/build/e2e/govuln 全部通过）(M)
-- [ ] 30 个连续自然日真实自用；每条有修复或不改理由（模板 `docs/dogfood-template.md`；开发期 56 条记录不冒充连续 30 天）(L)
+- [ ] 30 个连续自然日真实自用；每条有修复或不改理由（模板 `docs/dogfood-template.md`；开发期 57 条记录不冒充连续 30 天）(L)
 - [ ] 3 人陌生测试 ≥2/3 成功；新人 30 分钟跑通记录（脚本 `docs/stranger-test.md`，尚未执行）(L)
 
 验收：手册 TA01–TA12、TD01–TD07 与 §6.3 全部硬指标。
@@ -143,7 +143,7 @@
 - [ ] 干净 VM 的 winget/scoop 安装 → 运行 → 升级 → 卸载，记录残留 (L)
 - [ ] 代码签名或明确 SmartScreen 说明；README 公布 SHA256 (M)
 - [ ] 回滚方案：保留上 2 个版本下载；会话格式升级前 `.bak` (M)
-- [ ] `hb doctor --fix` 覆盖损坏配置 (S)
+- [x] `hb doctor --fix` 覆盖损坏配置：坏 JSON 重建、旧文件备份 `config.json.bak`、默认 `api_key_env` 验证；Windows 二进制 e2e 与 CI run `46160457664` 通过 (S)
 - [ ] 发布 `v1.0.0-rc.1`，跑完整 release checklist (M)
 - [ ] `v1.0.0` tag、release notes、`docs/frozen-scope.md` 与实际能力一致 (M)
 

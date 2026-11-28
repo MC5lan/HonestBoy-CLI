@@ -19,6 +19,19 @@ hb run "读一下 README.md 并总结"
 - 上次任务异常中断时，运行 `hb` 会提示“回车继续 / n 新建”；非交互场景用 `hb resume --last`。
 - 如果端点不支持 `HEAD`，`hb doctor` 会自动回退到 `GET`；收到任何 HTTP 响应都算“可达”。
 
+## 配置文件损坏 / JSON 解析失败
+
+如果 `hb doctor` 的“配置文件”一项失败（例如 `unexpected end of JSON input`）：
+
+```powershell
+hb doctor --fix
+hb init
+```
+
+- `--fix` 会先把坏文件复制为 `config.json.bak`，再写入默认配置；不会碰会话目录。
+- 然后运行 `hb init` 恢复模型、`base_url` 和 `api_key_env`；需要找回自定义项时查看 `.bak`。
+- 如果备份写入失败，`hb doctor --fix` 会明确提示；不要用删除整个 `%LOCALAPPDATA%\HB` 的方式“解决”。
+
 ## 无密钥 / 认证失败（退出码 6）
 
 ```powershell
