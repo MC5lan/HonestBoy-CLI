@@ -1,5 +1,8 @@
 name: ci
 on: [push, pull_request]
+env:
+  # Published artifact under test; bump when cutting a new release.
+  HB_RELEASE_VERSION: v0.4.0
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -38,6 +41,8 @@ jobs:
         run: go build -trimpath -o "$RUNNER_TEMP/hb" ./cmd/hb
       - name: linux amd64 binary smoke
         run: bash scripts/smoke-linux.sh "$RUNNER_TEMP/hb"
+      - name: release artifact clean-install smoke
+        run: bash scripts/smoke-release.sh "$HB_RELEASE_VERSION" linux_amd64
 
   smoke-windows-arm64:
     runs-on: windows-11-arm
@@ -55,6 +60,9 @@ jobs:
       - name: windows arm64 binary smoke
         shell: pwsh
         run: ./scripts/smoke-windows.ps1 -Hb "$env:RUNNER_TEMP\hb.exe"
+      - name: release artifact clean-install smoke
+        shell: pwsh
+        run: ./scripts/smoke-release.ps1 -Version "$env:HB_RELEASE_VERSION" -Platform windows_arm64
 
   e2e-windows:
     runs-on: windows-latest
@@ -69,6 +77,9 @@ jobs:
           HB_E2E: '1'
       - name: Windows ACL and junction drill
         run: go test ./internal/tools -run 'Test(Read|Write)FilePermissionDenied|TestSandboxJunctionEscape' -count=1 -v
+      - name: release artifact clean-install smoke
+        shell: pwsh
+        run: ./scripts/smoke-release.ps1 -Version "$env:HB_RELEASE_VERSION" -Platform windows_amd64
       - name: dependency direction
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/checkdeps.ps1
 
