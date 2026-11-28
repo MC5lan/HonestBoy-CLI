@@ -1,5 +1,7 @@
 # Honest Boy CLI (`hb`)
 
+<p align="center"><a href="README.md">简体中文</a> · <a href="README.en.md">English</a></p>
+
 <p align="center">
   <img src="assets/mascot.png" width="300" alt="Honest Boy 吉祥物">
 </p>
