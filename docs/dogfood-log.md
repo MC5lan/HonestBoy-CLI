@@ -21,6 +21,9 @@ TD06 要求累计 30 条真实使用中的“今天哪不舒服”。当前是�
     升级后版本正确，Windows 无 `.old` 残留，三平台 CI 通过（run `46157412552`）。
 57. 损坏 `config.json` 的 `hb doctor --fix` 实测：表格把详情截断到 42 列，用户看不到“已重建”
     提示；改为单独一行，并在重建前保留 `config.json.bak`。二进制 e2e 验证默认 `HB_API_KEY` 与备份。
+58. E3 10 分钟无输出实测（600.2s）：超时提示与 Gate 拦截正确，但 PING 子进程残留导致临时目录删不掉。
+    根因是 `CommandContext` 先杀父 `cmd.exe`，`taskkill /T` 再按死父 PID 找不到子进程；改为不可取消派生
+    context + 父进程存活时杀整棵树，`TestShellTimeout` 改用 `t.TempDir`，CI 通过。
 
 ## 2026-11-24
 

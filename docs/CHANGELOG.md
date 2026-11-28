@@ -19,6 +19,7 @@
   Linux 端同时修复 checksums.txt 为 CRLF 时的匹配问题。
 - 新增 v0.3.1 → v0.4.0 真实升级 smoke：旧版自行升级到新版，校验版本并检查 `.old` 残留。
 - 修复 `LoopGuard` 无效循环、未使用 stub/helper，以及一批 `errcheck`/`errorlint`/`noctx` 问题。
+- 修复 shell 超时只杀父 `cmd.exe`、Windows 子进程（如 PING）残留的问题；新增 10 分钟真实超时 e2e（手动启用）。
 - 新增 Windows 非管理员 junction 沙箱逃逸回归，补上 F03 在 Windows 上被跳过的真实测试。
 
 ### 文档
