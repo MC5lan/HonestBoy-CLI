@@ -171,6 +171,10 @@ func NewModel(cfg Config) *Model {
 	if cfg.Onboard {
 		m.hint = "首次使用：hb init 配置端点与密钥 · / 看命令 · ? 看快捷键"
 	}
+	if (cfg.Theme == "light" || cfg.Theme == "dark") && th.Name != cfg.Theme {
+		m.hint = "终端背景与 theme=" + cfg.Theme + " 不匹配，已临时使用 " + th.Name +
+			"；输入 /theme " + th.Name + " 保存"
+	}
 	return m
 }
 

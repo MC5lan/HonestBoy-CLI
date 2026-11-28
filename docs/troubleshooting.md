@@ -32,6 +32,17 @@ hb init
 - 然后运行 `hb init` 恢复模型、`base_url` 和 `api_key_env`；需要找回自定义项时查看 `.bak`。
 - 如果备份写入失败，`hb doctor --fix` 会明确提示；不要用删除整个 `%LOCALAPPDATA%\HB` 的方式“解决”。
 
+## 文字太暗 / 看不清
+
+通常是 `theme=light` 配了深色终端：light 主题按“深字浅底”设计，正文会变暗。
+
+```powershell
+hb config set theme dark
+# 或在 TUI 里：/theme dark
+```
+
+新版本会检测终端背景；显式主题与背景相反时临时纠正，并在顶部提示 `/theme` 保存正确值。
+
 ## 无密钥 / 认证失败（退出码 6）
 
 ```powershell

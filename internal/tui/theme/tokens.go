@@ -4,6 +4,7 @@ import (
 	"os"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
 )
 
 // Theme 是暗/亮/无色三套主题 token。
@@ -25,11 +26,19 @@ func Load(name string) Theme {
 		name = "auto"
 	}
 	if name == "auto" {
-		if Detect() {
+		if terminalIsLight() {
 			name = "light"
 		} else {
 			name = "dark"
 		}
+	}
+	// 显式 light/dark 与真实终端背景相反时，文字会不可读。TUI 启动时临时纠正；
+	// NewModel 会提示用户用 /theme 保存正确值。
+	if name == "light" && terminalIsDark() {
+		name = "dark"
+	}
+	if name == "dark" && terminalIsLight() {
+		name = "light"
 	}
 	if os.Getenv("NO_COLOR") != "" {
 		name = "none"
@@ -50,10 +59,22 @@ func Load(name string) Theme {
 	}
 }
 
-// Detect 猜终端是否亮色；猜不到默认暗色。
+// Detect 猜终端是否亮色；猜不到默认暗色。保留给仅靠环境变量的调用方。
 func Detect() bool {
+	if isTTY() {
+		return !termenv.HasDarkBackground()
+	}
 	fgbg := os.Getenv("COLORFGBG")
 	return fgbg != "" && fgbg != "15;0"
+}
+
+func terminalIsLight() bool { return Detect() }
+
+func terminalIsDark() bool { return isTTY() && termenv.HasDarkBackground() }
+
+func isTTY() bool {
+	info, err := os.Stdout.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
 func (t Theme) Style() lipgloss.Style { return lipgloss.NewStyle().Foreground(t.Fg) }
