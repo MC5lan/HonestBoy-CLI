@@ -88,6 +88,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./scripts/smoke-upgrade.ps1 -From "$env:HB_UPGRADE_FROM" -To "$env:HB_RELEASE_VERSION" -Platform windows_arm64
 
+  scoop-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scoop install/upgrade/uninstall smoke
+        shell: pwsh
+        run: ./scripts/smoke-scoop.ps1 -From "$env:HB_UPGRADE_FROM" -To "$env:HB_RELEASE_VERSION"
+
   e2e-windows:
     runs-on: windows-latest
     steps:
