@@ -12,6 +12,8 @@ TD06 要求累计 30 条真实使用中的“今天哪不舒服”。当前是�
 53. 真实 ACL 拒绝场景：`read_file` 只返回 `statat ... Access is denied`，没有可操作提示。
     现在权限错误在系统原文前输出 `HB-IO-001：检查路径权限/ACL、只读属性与是否被占用`；
     新增 Windows 真实 ACL 读拒绝/写拒绝回归（cleanup 自动恢复 ACL），本地与 CI run `46151135067` 均通过。
+54. F03 Windows junction 实测：非管理员创建 NTFS junction 指向沙箱外，`os.Root` 拒绝读取；
+    新增 `TestSandboxJunctionEscape` 并进 Windows CI（run `46151951893` 全绿）。
 
 ## 2026-11-24
 

@@ -14,7 +14,7 @@
   - **M** = **需实测**：必须真实环境（磁盘满、只读、权限、断网、超长命令、百万文件），文中给出可复现步骤；
   - **G** = **缺口**：期望行为与现有实现不一致，需先改代码或补测试，不能算"已通过"。
 - **验证记录**：Go `go1.27.4 windows/amd64`（`D:\win7harness\go-toolchain\go\bin\go.exe`）已用于复跑：`go test ./... -count=1` **全绿**；新增/修正测试逐条 `-v -count=1` 通过；`HB_E2E=1` 下 **9 条真实二进制 e2e 全过**（含网络断、10MB 单行、只读文件、断流续写）。
-- **真实环境实测进度**：F20 断网、F07 只读、F08 权限不足、E1 10MB 单行、E4 50 万字输出已完成（见 §5.1）。F06 磁盘满（需管理员/VHD）、E2 百万文件、E3 10 分钟仍未执行，原因逐项记录在 §5.1。
+- **真实环境实测进度**：F03 Windows junction、F07 只读、F08 权限不足、F20 断网、E1 10MB 单行、E4 50 万字输出已完成（见 §5.1）。F06 磁盘满（需管理员/VHD）、E2 百万文件、E3 10 分钟仍未执行，原因逐项记录在 §5.1。
 
 ## 1. 现有失败路径测试盘点（重复造测试之前先看这里）
 
@@ -51,7 +51,7 @@
 |---|---|---|---|---|---|
 | F01 | `read_file` 路径不存在（删掉文件或给不存在路径） | `TestSandboxMethodErrorBranches`(Open(missing))、`TestSandboxFileRoundTrip`(删除后 Open) | `读取失败: <os err>`（`fs.go:97`） | 部分：未带路径与建议 | **I** |
 | F02 | `read_file` 沙箱越界：`../../`、绝对路径、盘符相对、UNC、短名、`\\?\` 长路径、URL 编码、NUL | `TestSandboxEscapeCases`（12 变体，Windows 全开） | `HB-SBX-003`：把外部文件复制进工作区；确需读取则在输入中显式给出路径并批准 | 是 | **A** |
-| F03 | 符号链接指向沙箱外文件 | `TestSandboxSymlinkEscape`（Windows 跳过，需实测） | `os.Root` 拒绝打开 | 部分：无专用文案 | **M** |
+| F03 | 符号链接/junction 指向沙箱外文件 | `TestSandboxSymlinkEscape`（Linux 真实 symlink）、`TestSandboxJunctionEscape`（Windows 非管理员真实 junction，本地+CI） | `os.Root` 拒绝打开 | 拒绝已断言；无专用文案 | **A** |
 | F04 | `read_file` 读二进制（含 NUL 字节） | `TestReadBinaryAndPagination` | `binary file`（`ErrBinaryFile`） | 弱：英文哨兵，未提示用何种工具 | **A** |
 | F05 | `read_file` 超过 100MB 文件（稀疏文件即可） | `TestReadFileTooLarge`（稀疏文件断言读取前拒绝） | `file too large` | 部分：未提示"用 offset/limit 分块" | **A** |
 | F06 | 写入时磁盘满（小分区/quota 写满） | 无测试 | 目前走通用 `读取/写入失败: <err>` | 部分：需给出剩余空间检查建议 | **M** |
@@ -134,6 +134,7 @@
 |---|---|---|---|
 | F20 断网 | 临时配置 `base_url=http://127.0.0.1:9`，真实 `hb run` + e2e `TestBinaryNetworkDownMessage` | 退出码 **6**；stdout/stderr 均为"模型端点无法连接。检查 base_url、HTTPS_PROXY 与防火墙；用 hb doctor 自检。"；裸 `dial tcp` 不再泄漏 | ✅ 通过 |
 | E1 10MB 单行 | 生成 10MB 单行文件，模型调 `read_file`；e2e `TestBinaryHugeSingleLine` | 工具返回 `line too long: 单行超过 1MB，已拒绝读取；请先用 shell 把它切分成正常换行的文件…`；终态 `untested`（合法） | ✅ 通过 |
+| F03 沙箱外 junction | Windows 非管理员 `mklink /J` 指向沙箱外临时目录；本地+Windows CI `TestSandboxJunctionEscape` | `os.Root` 拒绝 `link\secret.txt`；未读到外部内容 | ✅ 通过（拒绝；无专用文案） |
 | F07 只读文件 | 临时工作区 `chmod 0400` 后模型先读再写；e2e `TestBinaryReadOnlyFile` | 工具返回 `原子替换失败（HB-IO-001：检查路径权限、只读属性与剩余空间）: renameat … Access is denied.`；终态 `untested`，不崩溃 | ✅ 通过（提示已可操作） |
 | F06 磁盘满 | 需管理员创建 8MB VHD 挂载 | 当前会话**非管理员**，未能制造真实磁盘满 | ⏸ 未执行，不伪造 |
 | F08 权限不足 | 临时文件 deny `(R)`；临时目录 deny `(W)`；本地+Windows CI；cleanup 恢复 ACL | 读取返回 `读取失败（HB-IO-001：检查路径权限/ACL、只读属性与是否被占用）`；写入返回 `创建临时文件失败（HB-IO-001…）`；ACL 均恢复 | ✅ 通过（真实 ACL） |
@@ -146,7 +147,7 @@
 
 ## 6. 结论与后续
 
-- **修复后 30 条 TD04 状态**：**A 25 条 / I 3 条 / M 2 条 / G 0 条**；G1–G7 全部关闭，F07/F08 已完成真实环境实测。M 项为 F03（符号链接 Windows）、F06（磁盘满）。
+- **修复后 30 条 TD04 状态**：**A 26 条 / I 3 条 / M 1 条 / G 0 条**；G1–G7 全部关闭，F03/F07/F08 已完成真实环境实测。M 项仅剩 F06（磁盘满）。
 - **修复后 7 类 TD05 状态**：E1、E4、E5、E6、E7 已全部 **A**（E4 实测峰值 34–41MB）；E3 为 **A+M**（超时与提示已测，10 分钟真实等待待测）；E2 为 **A+M**（截断逻辑已测，百万文件目录待测）。
 - **验证**：`go test ./... -count=1` 全绿（Go 1.27.4 / windows-amd64）；12 条新增或修正测试单独 `-v -count=1` 通过。
 - **断流续写已接入**：适配器在缺少 `[DONE]`/`message_stop`/`response.completed` 时发 `Chunk{Disconnected}`；引擎追加已输出内容 + `ResumePrompt` 后同回合续写，最多 2 次，超限明确失败（`TestEngineResumeAfterDisconnect`、`TestEngineResumeRetriesExhausted`）。

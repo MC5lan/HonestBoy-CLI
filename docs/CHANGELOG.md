@@ -15,6 +15,7 @@
 - 新增 Linux amd64 与 Windows arm64 真实二进制 smoke：`--version` / `probe` / `doctor` / 无 TTY 无参数帮助；
   Windows arm64 使用 GitHub 原生 `windows-11-arm` runner，不做交叉编译。
 - 修复 `LoopGuard` 无效循环、未使用 stub/helper，以及一批 `errcheck`/`errorlint`/`noctx` 问题。
+- 新增 Windows 非管理员 junction 沙箱逃逸回归，补上 F03 在 Windows 上被跳过的真实测试。
 
 ### 文档
 
