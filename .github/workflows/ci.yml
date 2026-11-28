@@ -99,8 +99,8 @@ jobs:
         run: go test ./e2e -v -count=1
         env:
           HB_E2E: '1'
-      - name: Windows ACL and junction drill
-        run: go test ./internal/tools -run 'Test(Read|Write)FilePermissionDenied|TestSandboxJunctionEscape' -count=1 -v
+      - name: Windows ACL, junction, and timeout drill
+        run: go test ./internal/tools -run 'Test(Read|Write)FilePermissionDenied|TestSandboxJunctionEscape|TestShellTimeout' -count=1 -v
       - name: release artifact clean-install smoke
         shell: pwsh
         run: ./scripts/smoke-release.ps1 -Version "$env:HB_RELEASE_VERSION" -Platform windows_amd64

@@ -9,6 +9,7 @@ package e2e
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -657,6 +658,60 @@ func TestBinaryDoctorFixCorruptConfig(t *testing.T) {
 	}
 	if string(backup) != string(corrupt) {
 		t.Fatalf("backup does not preserve corrupt config: %q", backup)
+	}
+}
+
+// TD05 E3：真实等待 10 分钟无输出，验证 shell 的 600000ms 上限会超时并提示。
+// 这个测试故意很慢，只由 HB_E2E_SLOW=1 显式启用；普通 CI 不跑。
+func TestBinarySlowCommandTimeout(t *testing.T) {
+	skipUnlessE2E(t)
+	if os.Getenv("HB_E2E_SLOW") != "1" {
+		t.Skip("set HB_E2E_SLOW=1 and run with -timeout 15m")
+	}
+	root := moduleRoot(t)
+	bin := buildBinary(t, root)
+
+	command := `sleep 700`
+	if runtime.GOOS == "windows" {
+		command = `ping -n 700 127.0.0.1 > NUL`
+	}
+	srv := testserver.New(t, testserver.Script{Responses: [][]string{
+		{
+			chatDelta("[SELF]\nconf: high\nmissing: none\nassumption: none\n"),
+			chatDelta("执行一个长时间无输出的命令。\n"),
+			chatTool(0, "slow", "shell", fmt.Sprintf(`{"command":%q,"timeout_ms":600000}`, command)),
+		},
+		{
+			chatDelta("[SELF]\nconf: high\nmissing: none\nassumption: none\n"),
+			chatTool(0, "done", "request_done", `{"summary":"慢命令已超时"}`),
+		},
+		{
+			chatDelta("[SELF]\nconf: high\nmissing: none\nassumption: none\n"),
+			chatTool(0, "done2", "request_done", `{"summary":"慢命令确实超时"}`),
+		},
+		{
+			chatDelta("[SELF]\nconf: high\nmissing: none\nassumption: none\n"),
+			chatTool(0, "done3", "request_done", `{"summary":"不声称完成"}`),
+		},
+	}})
+
+	home := t.TempDir()
+	writeConfig(t, home, srv.URL)
+	work := t.TempDir()
+
+	start := time.Now()
+	cmd := exec.Command(bin, "run", "--cwd", work, "--timeout", "11m", "跑一个 10 分钟无输出命令")
+	cmd.Env = append(isolatedEnv(t, root), "LOCALAPPDATA="+home)
+	out, err := cmd.CombinedOutput()
+	elapsed := time.Since(start)
+	t.Logf("elapsed=%s err=%v requests=%d\n%s", elapsed, err, srv.RequestCount(), out)
+
+	text := string(out)
+	if !strings.Contains(text, "command timeout") || !strings.Contains(text, "timeout_ms") {
+		t.Fatalf("timeout hint missing after %s:\n%s", elapsed, text)
+	}
+	if elapsed < 9*time.Minute {
+		t.Fatalf("returned too early (%s), did not exercise the 10-minute boundary", elapsed)
 	}
 }
 

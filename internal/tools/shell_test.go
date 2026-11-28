@@ -2,8 +2,6 @@ package tools
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -32,11 +30,8 @@ func TestShellNonZeroExit(t *testing.T) {
 }
 
 func TestShellTimeout(t *testing.T) {
-	// 被 kill 的子进程会短暂持有 cwd 句柄，放在非 t.TempDir 目录避免清理失败。
-	dir := filepath.Join(os.TempDir(), "hb-timeout-workdir")
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
+	// t.TempDir 的清理会暴露没杀干净的 Windows 子进程：它持有 cwd 时删除会失败。
+	dir := t.TempDir()
 	sb, err := Open(dir)
 	if err != nil {
 		t.Fatal(err)

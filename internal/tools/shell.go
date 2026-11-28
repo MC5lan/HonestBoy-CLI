@@ -72,15 +72,19 @@ func (t *ShellTool) Run(ctx context.Context, args json.RawMessage) (Result, erro
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
+	// 不能用可取消的 CommandContext：上下文超时会先杀父 cmd.exe，Windows 的
+	// taskkill /T 再按已死父 PID 找不到子进程，PING 等子进程会变成孤儿。
+	// 用不可取消的派生 context；runCtx 的 Done 分支在父进程还活着时杀整棵树。
+	cmdCtx := context.WithoutCancel(runCtx)
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {
 		if t.shell == "pwsh" {
-			cmd = exec.CommandContext(runCtx, "pwsh", "-NoProfile", "-Command", a.Command)
+			cmd = exec.CommandContext(cmdCtx, "pwsh", "-NoProfile", "-Command", a.Command)
 		} else {
-			cmd = exec.CommandContext(runCtx, "cmd.exe", "/c", a.Command)
+			cmd = exec.CommandContext(cmdCtx, "cmd.exe", "/c", a.Command)
 		}
 	} else {
-		cmd = exec.CommandContext(runCtx, "sh", "-c", a.Command)
+		cmd = exec.CommandContext(cmdCtx, "sh", "-c", a.Command)
 	}
 	cmd.Env = filteredEnv()
 	cmd.Dir = t.sb.Workdir()
