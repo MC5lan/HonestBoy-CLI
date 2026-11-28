@@ -7,6 +7,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$stage = 'init'
+trap {
+    Write-Host "::error::SCOOP[$stage]: $($_.Exception.Message)"
+    exit 1
+}
 
 function Invoke-Scoop {
     param([string]$Cmd, [string[]]$ScoopArgs)
@@ -16,6 +21,7 @@ function Invoke-Scoop {
     }
 }
 
+$stage = 'install-scoop'
 $cmd = Get-Command scoop -ErrorAction SilentlyContinue
 if (-not $cmd) {
     Write-Host '== install Scoop =='
@@ -44,6 +50,7 @@ $env:SCOOP = $scoopRoot
 $env:PATH = (Join-Path $scoopRoot 'shims') + ';' + $env:PATH
 Write-Host "Scoop: $scoopRoot"
 
+$stage = 'prepare-manifest'
 $bucket = Join-Path $scoopRoot 'buckets\main\bucket'
 if (-not (Test-Path $bucket)) {
     Invoke-Scoop -Cmd $scoopCmd -ScoopArgs @('bucket', 'add', 'main')
@@ -73,6 +80,7 @@ if (Test-Path (Join-Path $scoopRoot 'apps\hb')) {
     Invoke-Scoop -Cmd $scoopCmd -ScoopArgs @('uninstall', 'hb')
 }
 
+$stage = 'install-hb'
 Write-Host "== install $From via Scoop =="
 Invoke-Scoop -Cmd $scoopCmd -ScoopArgs @('install', 'hb')
 $hb = Join-Path $scoopRoot 'shims\hb.exe'
@@ -83,6 +91,7 @@ if ($before -notmatch [regex]::Escape($fromVersion)) { throw "installed version 
 & $hb probe
 if ($LASTEXITCODE -ne 0) { throw "hb probe failed after install: $LASTEXITCODE" }
 
+$stage = 'upgrade-hb'
 Write-Host "== upgrade $From -> $To via scoop update =="
 Copy-Item -LiteralPath (Join-Path $RepoRoot 'scoop\hb.json') -Destination $bucketManifest -Force
 Invoke-Scoop -Cmd $scoopCmd -ScoopArgs @('update', 'hb')
@@ -92,6 +101,7 @@ if ($after -notmatch [regex]::Escape($toVersion)) { throw "upgraded version is n
 & $hb probe
 if ($LASTEXITCODE -ne 0) { throw "hb probe failed after upgrade: $LASTEXITCODE" }
 
+$stage = 'uninstall-hb'
 Write-Host '== uninstall and residual check =='
 Invoke-Scoop -Cmd $scoopCmd -ScoopArgs @('uninstall', 'hb')
 $app = Join-Path $scoopRoot 'apps\hb'
