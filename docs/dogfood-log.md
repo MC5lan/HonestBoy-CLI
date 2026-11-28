@@ -26,6 +26,8 @@ TD06 要求累计 30 条真实使用中的“今天哪不舒服”。当前是�
     context + 父进程存活时杀整棵树，`TestShellTimeout` 改用 `t.TempDir`，CI 通过。
 59. E2 百万文件实测：1M 空文件生成 7m14s、`hb run --json` 3.48s、清理 6m15s。检查点 notice 正常，
     但 `list_dir` 的 500 条提示在输出末尾，被引擎 2000 字截断吃掉；提示改到第一行并补 e2e 断言。
+60. Scoop 干净 runner 实测：安装 v0.3.1 → `scoop update hb` 到 v0.4.0 → 卸载，app/shim 无残留。
+    首次 CI 因 PowerShell 解析 checksums 的方式失败，改为落盘 + 简单后缀匹配后通过（run `46169427908`）。
 
 ## 2026-11-24
 

@@ -22,6 +22,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-release.ps1 -V
 bash scripts/smoke-upgrade.sh v0.3.1 v0.4.0 linux_amd64
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-upgrade.ps1 -From v0.3.1 -To v0.4.0 -Platform windows_amd64
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-upgrade.ps1 -From v0.3.1 -To v0.4.0 -Platform windows_arm64
+
+# Scoop 干净 runner：安装旧版 → 升级 → 卸载（CI 自动跑）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-scoop.ps1 -From v0.3.1 -To v0.4.0
 ```
 
 ## 1. 版本与标签
