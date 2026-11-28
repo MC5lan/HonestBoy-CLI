@@ -28,6 +28,17 @@ jobs:
       - name: deadcode
         run: go run golang.org/x/tools/cmd/deadcode@v0.53.0 -test ./...
 
+  smoke-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.27' }
+      - name: build real binary
+        run: go build -trimpath -o "$RUNNER_TEMP/hb" ./cmd/hb
+      - name: linux amd64 binary smoke
+        run: bash scripts/smoke-linux.sh "$RUNNER_TEMP/hb"
+
   e2e-windows:
     runs-on: windows-latest
     steps:
