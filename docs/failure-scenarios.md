@@ -14,7 +14,7 @@
   - **M** = **需实测**：必须真实环境（磁盘满、只读、权限、断网、超长命令、百万文件），文中给出可复现步骤；
   - **G** = **缺口**：期望行为与现有实现不一致，需先改代码或补测试，不能算"已通过"。
 - **验证记录**：Go `go1.27.4 windows/amd64`（`D:\win7harness\go-toolchain\go\bin\go.exe`）已用于复跑：`go test ./... -count=1` **全绿**；新增/修正测试逐条 `-v -count=1` 通过；`HB_E2E=1` 下 **9 条真实二进制 e2e 全过**（含网络断、10MB 单行、只读文件、断流续写）。
-- **真实环境实测进度**：F03 Windows junction、F07 只读、F08 权限不足、F20 断网、E1 10MB 单行、E3 10 分钟无输出、E4 50 万字输出已完成（见 §5.1）。F06 磁盘满（需管理员/VHD）、E2 百万文件仍未执行，原因记录在 §5.1。
+- **真实环境实测进度**：F03 Windows junction、F07 只读、F08 权限不足、F20 断网、E1 10MB 单行、E2 百万文件、E3 10 分钟无输出、E4 50 万字输出已完成（见 §5.1）。F06 磁盘满（需管理员/VHD）仍未执行，原因记录在 §5.1。
 
 ## 1. 现有失败路径测试盘点（重复造测试之前先看这里）
 
@@ -89,7 +89,7 @@
 | # | 输入 | 期望 | 现有测试 / 实测映射 | 源码实际行为 | 状态 |
 |---|---|---|---|---|---|
 | E1 | 10MB 单行文件 | **拒绝并提示** | `TestReadLineTooLong` + `TestBinaryHugeSingleLine`（真实 10MB 文件，已实跑） | `read_file` 单行超过 `maxSingleLineSize=1MB` 直接拒绝，正常长行仍 truncates 为 `[line truncated]` | **A** |
-| E2 | 100 万文件目录 | 截断并提示缩小范围 | `TestCheckpointTruncates`（4000 文件/128MB 上限 + notice）、新增 `TestListDirTruncatesAt500`（501 文件断言提示）；百万级目录仍需实测 | 检查点与 `list_dir` 均有截断并提示缩小范围 | **A** + **M** |
+| E2 | 100 万文件目录 | 截断并提示缩小范围 | `TestCheckpointTruncates`（4000 文件/128MB 上限 + notice）、`TestListDirTruncatesAt500`（提示必须第一行）、`TestBinaryMillionFileList`（`HB_E2E_MILLION=1`；真实 1M 文件 3.48s） | 检查点 notice 与 `… 条目超过 500，请用 glob 缩小范围` 均可见；提示已前置，避免被引擎 2000 字截断吃掉 | **A** |
 | E3 | 10 分钟无输出命令 | 超时提示 + 建议加 `-v` | `TestShellTimeout`（1s + `-v`/`timeout_ms` 断言）、`TestBinarySlowCommandTimeout`（`HB_E2E_SLOW=1`，真实 600s）；已实跑 600.2s | `command timeout: …可给命令加 -v 输出进度，或用 timeout_ms 延长超时`；退出码 4，Gate 不认假完成 | **A** |
 | E4 | 模型输出 50 万字 | 流式正常、内存不爆 | `TestExtremeInputs`（1000 事件 × 300 字）、`TestMaxOutputTokensBudget`、`TestTruncatedResponseFails`、`TestBudgetTrimKeepsSystemRecentAndToolSummary`、`TestFiftyTurnsMemoryBounded`；**实测** 100 片 × 5000 字：678ms、峰值 34–41MB | 正常分片流式完成；单条 SSE `data:` 行超过 1MB 会被 `ErrSSELineTooLong` 拒绝（有测试），这是安全上限而非崩溃 | **A** |
 | E5 | 模型输出全是乱码 | 不崩、可中断 | `TestChatStreamInvalidUTF8`（`testserver.InvalidUTF8` 已实装 `%BAD%` 注入）、`TestEngineInvalidUTF8OutputNoPanic`、`TestEngineInvalidUTF8CanBeInterrupted`（挂起后 cancel）、原有 `TestSanitizeUTF8` | 适配器 + 引擎事件边界双重 `SanitizeUTF8`；事件流恒为合法 UTF-8，可中断 | **A** |
@@ -123,7 +123,10 @@
 2. **F07 只读文件**：`Set-ItemProperty -Path .\tmp\a.txt -Name IsReadOnly $true` → 让模型 `write_file` 到该文件 → 记录提示，随后恢复属性。
 3. **F08 权限不足**：已自动化：`TestReadFilePermissionDenied` 对文件 deny `(R)`，`TestWriteFilePermissionDenied` 对目录 deny `(W)`，cleanup 自动恢复 ACL。手工复现仍可：对临时目录 `icacls .\tmp /deny "$env:USERNAME:(M)"` → 写入 → 记录提示 → `icacls .\tmp /grant "$env:USERNAME:(M)"` 恢复。**不要对真实项目目录操作**。
 4. **F20 断网**：`hb run --base-url http://127.0.0.1:9 "你好"` → 期望退出 6 + `HB-NET-001` + `hb doctor` 建议。
-5. **E2 百万文件**：在 `%TEMP%\hb-1m` 下生成 1,000,000 个空文件（需数分钟）→ `hb run --cwd %TEMP%\hb-1m "列出目录文件"` → 记录检查点 notice 与 `list_dir` 截断提示 → 删除目录。
+5. **E2 百万文件**：已自动化：
+   `go run scripts/gen-million.go %TEMP%\hb-1m 1000000` → 生成 1M 空文件（本次 7m14s）；
+   `HB_E2E=1 HB_E2E_MILLION=1 HB_E2E_MILLION_DIR=%TEMP%\hb-1m go test ./e2e -run TestBinaryMillionFileList -v -timeout 20m`
+   （本次 3.48s）。检查点 notice 与 `list_dir` 的 500 条提示都可见；清理 1M 文件本次 6m15s。内存未单独采样。
 6. **E3 十分钟无输出**：已自动化：`HB_E2E=1 HB_E2E_SLOW=1 go test ./e2e -run TestBinarySlowCommandTimeout -v -timeout 15m`。
    让模型调用 `shell` 执行 `ping -n 700 127.0.0.1 > NUL`（`timeout_ms=600000`）并用 `hb run --timeout 11m`；
    实测 600.2s 超时、退出码 4、提示 `-v`/`timeout_ms`，无残留 PING。手工复现时结束后检查 `Get-Process ping`。
@@ -140,7 +143,7 @@
 | F07 只读文件 | 临时工作区 `chmod 0400` 后模型先读再写；e2e `TestBinaryReadOnlyFile` | 工具返回 `原子替换失败（HB-IO-001：检查路径权限、只读属性与剩余空间）: renameat … Access is denied.`；终态 `untested`，不崩溃 | ✅ 通过（提示已可操作） |
 | F06 磁盘满 | 需管理员创建 8MB VHD 挂载 | 当前会话**非管理员**，未能制造真实磁盘满 | ⏸ 未执行，不伪造 |
 | F08 权限不足 | 临时文件 deny `(R)`；临时目录 deny `(W)`；本地+Windows CI；cleanup 恢复 ACL | 读取返回 `读取失败（HB-IO-001：检查路径权限/ACL、只读属性与是否被占用）`；写入返回 `创建临时文件失败（HB-IO-001…）`；ACL 均恢复 | ✅ 通过（真实 ACL） |
-| E2 100 万文件 | 生成 1,000,000 空文件后 `hb run` | 未执行（生成耗时数分钟且占大量 inode；已用 501 文件单测验证截断逻辑） | ⏸ 未执行 |
+| E2 100 万文件 | `scripts/gen-million.go` 生成 1M 空文件；`hb run --json --cwd` 调 `list_dir` | 生成 7m14s、清理 6m15s；`hb run` **3.48s**；检查点 notice 与 500 条提示可见（提示已前置，避免被 2000 字截断）；内存未单独采样 | ✅ 通过 |
 | E3 10 分钟无输出 | `ping -n 700 … > NUL`，`timeout_ms=600000`，`hb run --timeout 11m`；e2e `TestBinarySlowCommandTimeout` | 600.2s 返回；输出 `command timeout: … -v … timeout_ms`；退出码 4；无残留 PING、临时目录可清理 | ✅ 通过（真实 10 分钟） |
 | E4 50 万字输出 | 本地脚本化 SSE：100 片 × 5000 字，真实 `hb run`，每 30ms 采样 WorkingSet | 678ms 完成；内存峰值 **34–41MB**；终态 `untested`（纯文本合法），无崩溃 | ✅ 通过（内存未爆） |
 | E7 会话截断 | 复制真实 jsonl 并截断末行 | 由 `TestLoadRecoversTruncatedTail` 覆盖；e2e 未单独跑 | ✅ 自动化通过 |
@@ -152,7 +155,7 @@ E3 实测还发现超时后 Windows 子进程残留：`exec.CommandContext` 会�
 ## 6. 结论与后续
 
 - **修复后 30 条 TD04 状态**：**A 26 条 / I 3 条 / M 1 条 / G 0 条**；G1–G7 全部关闭，F03/F07/F08 已完成真实环境实测。M 项仅剩 F06（磁盘满）。
-- **修复后 7 类 TD05 状态**：E1、E3、E4、E5、E6、E7 已全部 **A**（E4 峰值 34–41MB；E3 真实 600.2s 超时）；E2 为 **A+M**（截断逻辑已测，百万文件目录待测）。
+- **修复后 7 类 TD05 状态**：E1、E2、E3、E4、E5、E6、E7 已全部 **A**（E2 1M 文件 3.48s；E3 真实 600.2s 超时；E4 峰值 34–41MB）。
 - **验证**：`go test ./... -count=1` 全绿（Go 1.27.4 / windows-amd64）；12 条新增或修正测试单独 `-v -count=1` 通过。
 - **断流续写已接入**：适配器在缺少 `[DONE]`/`message_stop`/`response.completed` 时发 `Chunk{Disconnected}`；引擎追加已输出内容 + `ResumePrompt` 后同回合续写，最多 2 次，超限明确失败（`TestEngineResumeAfterDisconnect`、`TestEngineResumeRetriesExhausted`）。
-- **仍待办**：F06 磁盘满（需管理员）、E2 百万文件（原因见 §5.1）。完成后才把 `roadmap-v1.0.md` 对应项从 `[~]` 改为 `[x]`。
+- **仍待办**：F06 磁盘满（需管理员/VHD，原因见 §5.1）。完成后才把 `roadmap-v1.0.md` 对应项从 `[~]` 改为 `[x]`。
