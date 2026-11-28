@@ -42,7 +42,14 @@ jobs:
       - name: linux amd64 binary smoke
         run: bash scripts/smoke-linux.sh "$RUNNER_TEMP/hb"
       - name: release artifact clean-install smoke
-        run: bash scripts/smoke-release.sh "$HB_RELEASE_VERSION" linux_amd64
+        run: |
+          set +e
+          bash scripts/smoke-release.sh "$HB_RELEASE_VERSION" linux_amd64 2>&1 | tee /tmp/release-smoke.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            tail -n 12 /tmp/release-smoke.log | while IFS= read -r line; do echo "::error::${line}"; done
+            exit "$code"
+          fi
 
   smoke-windows-arm64:
     runs-on: windows-11-arm
