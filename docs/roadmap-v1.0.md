@@ -124,10 +124,10 @@
 - [x] 200 回合连续回合无 panic（未测 goroutine/内存阈值）(L)
 - [x] 50 轮 TUI 堆增长 <50MB (M)
 - [x] 启动实测 57–64ms；1000 事件恢复 9.8ms；10 万文件搜索按平台口径验收：Linux `<3s`（无 rg 1.19s / 有 rg 0.22s，通过）、Windows 有 rg `<5s`（4.7s，通过）、Windows 无 rg 仅要求可用 + doctor 提示（25.7s，不设硬时延）；已修复 rg 无命中双扫，详见 `docs/perf-baseline.md` (M)
-- [~] 30 个失败场景表 + 7 类极端输入映射（`docs/failure-scenarios.md`）；G1–G7 已修复、断流续写已接入；`go test ./...` 与 9 条 `HB_E2E=1` 二进制测试全绿，断网/只读/10MB 单行/50 万字（峰值 34–41MB）已实测；仅剩磁盘满（需管理员/VHD）；E2 1M 文件（3.48s）、E3 10 分钟超时（600.2s）、权限 ACL 与 Windows junction 均已实测 (L)
+- [~] 30 个失败场景表 + 7 类极端输入映射（`docs/failure-scenarios.md`）；G1–G7 已修复、断流续写已接入；`go test ./...` 与 9 条 `HB_E2E=1` 二进制测试全绿，断网/只读/10MB 单行/50 万字（峰值 34–41MB）已实测；仅剩磁盘满（需管理员/VHD，rc.1 已知限制）；E2 1M 文件（3.48s）、E3 10 分钟超时（600.2s）、权限 ACL 与 Windows junction 均已实测 (L)
 - [x] `golangci-lint` 进 CI；staticcheck U1000/deadcode 清零（2026-11-28：golangci-lint v2.15.0、staticcheck v0.8.2、deadcode v0.53.0 本地全绿；CI run 46122715115 的 lint/build/e2e/govuln 全部通过）(M)
-- [ ] 30 个连续自然日真实自用；每条有修复或不改理由（模板 `docs/dogfood-template.md`；开发期 60 条记录不冒充连续 30 天）(L)
-- [ ] 3 人陌生测试 ≥2/3 成功；新人 30 分钟跑通记录（脚本 `docs/stranger-test.md`，尚未执行）(L)
+- [—] 30 个连续自然日真实自用：**用户明确放弃执行，未验证**；开发期 60 条记录不冒充连续 30 天 (L)
+- [—] 3 人陌生测试 ≥2/3：**用户明确放弃执行，未验证**；脚本保留在 `docs/stranger-test.md` (L)
 
 验收：手册 TA01–TA12、TD01–TD07 与 §6.3 全部硬指标。
 
@@ -136,16 +136,18 @@
 ## M6 分发与 v1.0.0 发布
 
 依赖：M5 全绿。目标：干净机器能装、能升级、能卸载、能回滚。
+本阶段先发 `v1.0.0-rc.1` 技术候选版；人类门禁按用户决定放弃，因此它不是最终 v1.0.0，
+也不得把未验证项写成“通过”。
 
 - [x] Windows amd64 e2e、Windows arm64（GitHub `windows-11-arm`）、Linux amd64 三平台真实二进制 smoke 全部通过（CI #70 / `5c4a658`；均为真实运行，不是交叉编译）(M)
 - [x] v0.4.0 真实 release 产物 clean-install smoke：三平台 zip 下载 → SHA256 → 解压 → `--version`/`probe`/`doctor`（CI run `46155540654` / `6b96868`）；未覆盖 winget/scoop (M)
 - [x] v0.3.1 → v0.4.0 真实升级 smoke：旧版二进制自行 `hb upgrade --dest`，升级后版本正确、Windows 无 `.old` 残留；三平台 CI run `46157412552` / `57b1592` (M)
 - [x] Scoop 干净 runner：安装 v0.3.1 → `probe` → `scoop update hb` 到 v0.4.0 → `probe` → 卸载；app/shim 无残留，下载缓存可能保留；CI run `46169427908` (M)
-- [ ] winget 干净 VM 安装 → 运行 → 升级 → 卸载；等 winget PR `#489065` 合并 (L)
+- [~] winget 干净 VM 安装 → 运行 → 升级 → 卸载：rc.1 不带 winget，等 PR `#489065` 合并后补 (L)
 - [x] 代码签名未购买；按 OR 条件采用 README 明确 SmartScreen 说明 + SHA256/checksums（证书仍可选）(M)
 - [~] 回滚方案：README 已写手动回滚、保留最近 2 个版本、会话升级前 `.bak` 流程；当前 schema v1，尚未触发真实 schema 升级 (M)
 - [x] `hb doctor --fix` 覆盖损坏配置：坏 JSON 重建、旧文件备份 `config.json.bak`、默认 `api_key_env` 验证；Windows 二进制 e2e 与 CI run `46160457664` 通过 (S)
-- [ ] 发布 `v1.0.0-rc.1`，跑完整 release checklist (M)
+- [~] 发布 `v1.0.0-rc.1`，跑 release checklist；已明确记录人类门禁放弃与已知限制 (M)
 - [ ] `v1.0.0` tag、release notes、`docs/frozen-scope.md` 与实际能力一致 (M)
 
 验收：手册 TB01–TB12 与 §6.3.4/§6.5；三项发布门（功能/质量/经济）全绿。

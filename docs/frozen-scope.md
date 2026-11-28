@@ -40,3 +40,11 @@ Honest Boy 是本地 AI 编程智能体 CLI。它负责把模型动作限制在�
 - 官方预编译产物：Windows（amd64 / arm64）、Linux（amd64）
 - 源码构建需要 Go 1.27+
 - 已知技术债见 [`tech-debt.md`](tech-debt.md)
+
+## v1.0.0-rc.1 验证边界
+
+- 30 天连续真实自用、3 人陌生人测试：**产品决定放弃执行，未验证**；不得引用为通过。
+- F06 真实磁盘满未实测（需要管理员/VHD）。
+- winget 干净 VM 安装/升级/卸载仍等 `#489065`；Scoop 已完成安装/升级/卸载。
+- 未购买代码签名；以 README 的 SmartScreen 说明 + SHA256/checksums 作为替代。
+- Windows Defender 下 10 万文件无 rg 搜索约 25.7s；有 rg 约 4.7s；Linux 已达标。
