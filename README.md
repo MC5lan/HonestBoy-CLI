@@ -6,9 +6,9 @@
 
 <p align="center">
   <a href="https://github.com/MC5lan/HonestBoy-CLI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/MC5lan/HonestBoy-CLI/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/MC5lan/HonestBoy-CLI/releases/tag/v1.0.0-rc.1"><img alt="Release" src="https://img.shields.io/badge/release-v1.0.0--rc.1-orange"></a>
   <img alt="Go" src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white">
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue">
-  <img alt="Status" src="https://img.shields.io/badge/status-v1.0.0--rc.1-blue">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey">
 </p>
 
@@ -22,6 +22,18 @@
 > `hb`：`✗ 还不能算完成: 还有改动没验证：README.md` → 退出码 `4`
 >
 > 模型可以继续跑构建/测试补齐证据，也可以明确弃权。两条路都比假完成诚实。
+
+> **v1.0.0-rc.1 是技术候选版，不是最终 v1.0.0。**
+> 30 天连续真实自用与 3 人陌生人测试按产品决定放弃执行，未验证；F06 真实磁盘满、winget 干净 VM
+> 仍未完成。完整边界见 [release notes](https://github.com/MC5lan/HonestBoy-CLI/releases/tag/v1.0.0-rc.1)
+> 与 [frozen-scope](docs/frozen-scope.md)。这些项目没有被写成“通过”。
+
+## 适合谁
+
+- 适合：想要**可审计完成结论**、本地运行、终端工作流的开发者。
+- 适合：愿意给模型配置自己的端点与密钥，接受“没有验证证据就不算完成”。
+- 不适合：需要 GUI/编辑器插件、云端沙箱、账号体系或绝对防作弊的场景。
+- 不适合：完全不想配置模型端点/密钥的人。
 
 ## 亮点
 
@@ -42,6 +54,7 @@
 先按下方[安装](#安装)把 `hb` 放进 PATH，然后：
 
 ```bash
+hb doctor                          # 环境自检：配置/密钥/端点/工作区/终端
 hb init                            # 首次配置：端点、模型、密钥环境变量名
 hb probe                           # 无需密钥：先验证 Gate 拦不拦得住虚报
 hb run "修复 go test ./... 的失败"   # 单次任务
@@ -81,10 +94,12 @@ hb                                 # TUI（需要 TTY）
 
 ## TUI
 
-- **顶部**：固定 3 行简洁标题栏（品牌 / 模型 / 工作区），不显示吉祥物或球场动画，空间全部留给对话区。
+- **顶部**：固定 3 行简洁标题栏（品牌 / 模型 / 工作区），空间留给对话区。
 - **中部**：流式 Markdown、代码高亮、工具卡片与可展开的 diff；支持 PgUp/PgDn、Ctrl+U/D 和滚轮回看历史。
 - **右侧**：可观测面板（本轮/会话的工具成败、Gate 规则、上下文估算）。
 - **底部**：审批卡片、忙碌行、命令面板、多行输入框与状态栏。
+- **主题**：`theme=auto|dark|light`。`light` 只适合浅色终端；深色终端请用 `dark`。
+  主题与终端背景相反时，启动会临时纠正并提示 `/theme` 保存正确值。
 - **多轮**：同一会话自动续接上下文；`/sessions` 可选择恢复，`/new` 开始新会话。
 - **队列**：回合进行中提交的任务排队，结束后自动发送；`Esc` 中断并清空队列。
 
@@ -112,6 +127,7 @@ hb                                 # TUI（需要 TTY）
 | 键 | 默认 | 说明 |
 |---|---|---|
 | `workdir` | 当前目录 | 默认工作区（沙箱边界）；`--cwd` 可临时覆盖 |
+| `theme` | `auto` | `auto` / `dark` / `light`；深色终端用 `dark` |
 | `context.window` | `960k` | 上下文窗口：`300k` / `600k` / `960k` |
 | `reasoning_effort` | 提供方默认 | 思考强度：`low` / `high` / `max` |
 | `max_output_tokens` | `auto` | 单次输出预算；`auto` 时 max 思考为 128k、其余 64k |
@@ -122,6 +138,7 @@ hb                                 # TUI（需要 TTY）
 
 ```bash
 hb config set workdir D:\code\your-project
+hb config set theme dark
 hb config set context.window 600k
 hb config set reasoning_effort low
 hb config set approval.write ask
@@ -129,17 +146,20 @@ hb config set approval.write ask
 
 ## 安装
 
-### 方式 A：下载 release（推荐，winget 合并前）
+### 方式 A：下载 release（推荐）
 
 1. 从 [Releases](https://github.com/MC5lan/HonestBoy-CLI/releases) 下载对应平台的 zip。
+   当前 `v1.0.0-rc.1` 是 prerelease，稳定版为 `v0.4.0`。
 2. Windows 解压到 `%LOCALAPPDATA%\HB\bin`，把该目录加入用户 `PATH`，新开终端。
-3. 建议校验 SHA256：
+   Linux 解压到 `~/.local/bin`，确保该目录在 `PATH`：
 
-```powershell
-Get-FileHash .\hb_1.0.0-rc.1_windows_amd64.zip -Algorithm SHA256
-# 与 release 里的 checksums.txt 对应行比较
+```bash
+mkdir -p ~/.local/bin
+unzip hb_1.0.0-rc.1_linux_amd64.zip -d ~/.local/bin
+chmod +x ~/.local/bin/hb
 ```
 
+3. 校验 SHA256，详见下方[校验与回滚](#校验与回滚)。
 4. 第一次运行：
 
 ```powershell
@@ -149,11 +169,11 @@ hb probe       # 离线验证 Gate 三态
 ```
 
 大仓库建议安装 ripgrep：Windows `winget install BurntSushi.ripgrep.MSVC`，
-Linux `apt install ripgrep`。没有也能搜索，但内置遍历在 10 万文件级会明显变慢；`hb doctor` 会提示。
+Linux `apt install ripgrep`。没有也能搜索，但 10 万文件级会明显变慢；`hb doctor` 会提示。
 
-> 未做代码签名，SmartScreen 可能提示“Windows 已保护你的电脑”；
-> 选择“更多信息 → 仍要运行”。SHA256 见 release 的 `checksums.txt`。
-> winget 清单 PR 已通过校验，合并后可用 `winget install --id HonestBoy.hb -e`。
+> `hb upgrade` 只跟随稳定版 latest；rc.1 不会自动升级上来，需手动下载。
+> 未做代码签名，SmartScreen 可能提示“Windows 已保护你的电脑”；选择“更多信息 → 仍要运行”。
+> SHA256 见 release 的 `checksums.txt`。
 
 ### 方式 B：winget（等清单合并后）
 
@@ -161,7 +181,8 @@ Linux `apt install ripgrep`。没有也能搜索，但内置遍历在 10 万文�
 winget install --id HonestBoy.hb -e
 ```
 
-当前 PR：https://github.com/microsoft/winget-pkgs/pull/489065
+当前外部 PR 仍是 0.3.1：https://github.com/microsoft/winget-pkgs/pull/489065
+rc.1 未提交 winget；等该 PR 合并后再补稳定版清单。
 
 ### 方式 C：从源码（开发/贡献）
 
@@ -182,7 +203,8 @@ go build -o bin/hb ./cmd/hb
 install -m 755 bin/hb ~/.local/bin/hb   # 确保 ~/.local/bin 在 PATH
 ```
 
-从源码构建需要 Go 1.27+。`winget/` 与 `scoop/` 是发布清单的暂存目录。
+从源码构建需要 Go 1.27+。`winget/` 与 `scoop/` 是发布清单的暂存目录；
+Scoop 已在干净 runner 验证安装/升级/卸载，但尚未上架官方 bucket。
 
 ## 校验与回滚
 
@@ -190,18 +212,18 @@ install -m 755 bin/hb ~/.local/bin/hb   # 确保 ~/.local/bin 在 PATH
 
 ```powershell
 # Windows
-Get-FileHash .\hb_<version>_windows_amd64.zip -Algorithm SHA256
+Get-FileHash .\hb_1.0.0-rc.1_windows_amd64.zip -Algorithm SHA256
 Select-String .\checksums.txt -Pattern 'windows_amd64'
 ```
 
 ```bash
-# Linux（在 checksums.txt 和 zip 同目录）
-sha256sum -c checksums.txt --ignore-missing
+# Linux（checksums.txt 可能由 Windows 生成，先去掉 CR）
+tr -d '\r' < checksums.txt | sha256sum -c - --ignore-missing
 ```
 
 `hb upgrade` 会自动比对 release 的 SHA256；校验失败不会替换当前二进制。
 
-回滚步骤（当前会话 schema 为 v1，`0.4.x` 之间可安全回滚）：
+回滚步骤（当前会话 schema 为 v1，`1.0.0-rc.1`/`0.4.x` 可回滚到稳定版）：
 
 1. 关闭所有 `hb` 进程，记录 `hb --version`。
 2. 从 [Releases](https://github.com/MC5lan/HonestBoy-CLI/releases) 下载上一版 zip，按上面的方法校验 SHA256。
@@ -212,9 +234,18 @@ sha256sum -c checksums.txt --ignore-missing
    ```
 5. 运行 `hb doctor` 和 `hb --version` 确认。
 
-发布侧保留最近 2 个版本（当前为 `v0.4.0`、`v0.3.1`、`v0.3.0`），不要删除上一版资产。
+稳定版建议保留最近 2 个版本（当前 `v0.4.0`、`v0.3.1`）；rc.1 是预发布，可保留供测试。
 跨大版本回滚前，先备份 `%LOCALAPPDATA%\HB\sessions`（Linux `~/.config/HB/sessions`）或运行 `hb export`；
 会话文件格式升级前，发布流程要求先复制 `.jsonl` 为 `.bak`，并在 release notes 标明是否可逆。
+
+## 质量与验证
+
+- CI 每次 push 运行：`go test ./... -race`、真实二进制 e2e、`golangci-lint`、`staticcheck`、`deadcode`、`govulncheck`。
+- 三平台真实二进制 smoke：Linux amd64、Windows amd64、Windows arm64。
+- release 产物 clean-install smoke：下载已发布 zip、校验 SHA256、解压后跑 `--version`/`probe`/`doctor`。
+- v0.3.1 → v0.4.0 真实升级 smoke，以及干净 runner 上的 Scoop 安装/升级/卸载。
+- 10 万文件搜索基线、失败场景和已知限制见 [`docs/perf-baseline.md`](docs/perf-baseline.md)、
+  [`docs/failure-scenarios.md`](docs/failure-scenarios.md)、[`docs/tech-debt.md`](docs/tech-debt.md)。
 
 ## 文档
 
@@ -224,9 +255,13 @@ sha256sum -c checksums.txt --ignore-missing
 - [严格质量契约](docs/rigor.md)
 - [自定义工具与 web_fetch](docs/custom-tools.md)
 - [故障排查](docs/troubleshooting.md)
-- [设计论文（PDF）](docs/paper/constructive-closure.pdf)
+- [性能基线](docs/perf-baseline.md)
+- [失败场景与极端输入](docs/failure-scenarios.md)
+- [能力边界](docs/frozen-scope.md)
+- [变更记录](docs/CHANGELOG.md)
 - [发布清单](docs/release-checklist.md)
 - [30 天自用模板](docs/dogfood-template.md) / [陌生人测试脚本](docs/stranger-test.md)
+- [设计论文（PDF）](docs/paper/constructive-closure.pdf)
 
 ## 开发
 
@@ -245,7 +280,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-windows.ps1 .\
 
 核心机制、三套协议、TUI、证据链、检查点、计划模式、常开质量契约与发布脚手架均已实现。
 `v1.0.0-rc.1` 是技术候选版；30 天真实自用与 3 人陌生人测试按产品决定放弃，未验证，
-不构成最终 v1.0.0 的完整验收。发布门与已知限制见 [`docs/roadmap-v1.0.md`](docs/roadmap-v1.0.md) 与
-[`docs/frozen-scope.md`](docs/frozen-scope.md)，技术债见 [`docs/tech-debt.md`](docs/tech-debt.md)。
+不构成最终 v1.0.0 的完整验收。发布门与已知限制见
+[`docs/roadmap-v1.0.md`](docs/roadmap-v1.0.md) 与 [`docs/frozen-scope.md`](docs/frozen-scope.md)。
 
 Apache-2.0，见 [`LICENSE`](LICENSE)。
