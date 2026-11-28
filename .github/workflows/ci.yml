@@ -1,8 +1,9 @@
 name: ci
 on: [push, pull_request]
 env:
-  # Published artifact under test; bump when cutting a new release.
+  # Published artifacts under test; bump both after cutting a new release.
   HB_RELEASE_VERSION: v0.4.0
+  HB_UPGRADE_FROM: v0.3.1
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -50,10 +51,21 @@ jobs:
             tail -n 12 /tmp/release-smoke.log | while IFS= read -r line; do echo "::error::${line}"; done
             exit "$code"
           fi
+      - name: release upgrade smoke
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          bash scripts/smoke-upgrade.sh "$HB_UPGRADE_FROM" "$HB_RELEASE_VERSION" linux_amd64 2>&1 | tee /tmp/upgrade-smoke.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            tail -n 15 /tmp/upgrade-smoke.log | while IFS= read -r line; do echo "::error::${line}"; done
+            exit "$code"
+          fi
 
   smoke-windows-arm64:
     runs-on: windows-11-arm
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -70,6 +82,11 @@ jobs:
       - name: release artifact clean-install smoke
         shell: pwsh
         run: ./scripts/smoke-release.ps1 -Version "$env:HB_RELEASE_VERSION" -Platform windows_arm64
+      - name: release upgrade smoke
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/smoke-upgrade.ps1 -From "$env:HB_UPGRADE_FROM" -To "$env:HB_RELEASE_VERSION" -Platform windows_arm64
 
   e2e-windows:
     runs-on: windows-latest
@@ -87,6 +104,11 @@ jobs:
       - name: release artifact clean-install smoke
         shell: pwsh
         run: ./scripts/smoke-release.ps1 -Version "$env:HB_RELEASE_VERSION" -Platform windows_amd64
+      - name: release upgrade smoke
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/smoke-upgrade.ps1 -From "$env:HB_UPGRADE_FROM" -To "$env:HB_RELEASE_VERSION" -Platform windows_amd64
       - name: dependency direction
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/checkdeps.ps1
 
