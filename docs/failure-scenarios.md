@@ -14,7 +14,7 @@
   - **M** = **需实测**：必须真实环境（磁盘满、只读、权限、断网、超长命令、百万文件），文中给出可复现步骤；
   - **G** = **缺口**：期望行为与现有实现不一致，需先改代码或补测试，不能算"已通过"。
 - **验证记录**：Go `go1.27.4 windows/amd64`（`D:\win7harness\go-toolchain\go\bin\go.exe`）已用于复跑：`go test ./... -count=1` **全绿**；新增/修正测试逐条 `-v -count=1` 通过；`HB_E2E=1` 下 **9 条真实二进制 e2e 全过**（含网络断、10MB 单行、只读文件、断流续写）。
-- **真实环境实测进度**：F20 断网、F07 只读、E1 10MB 单行、E4 50 万字输出已完成（见 §5.1）。F06 磁盘满（需管理员/VHD）、F08 权限不足、E2 百万文件、E3 10 分钟仍未执行，原因逐项记录在 §5.1。
+- **真实环境实测进度**：F20 断网、F07 只读、F08 权限不足、E1 10MB 单行、E4 50 万字输出已完成（见 §5.1）。F06 磁盘满（需管理员/VHD）、E2 百万文件、E3 10 分钟仍未执行，原因逐项记录在 §5.1。
 
 ## 1. 现有失败路径测试盘点（重复造测试之前先看这里）
 
@@ -56,7 +56,7 @@
 | F05 | `read_file` 超过 100MB 文件（稀疏文件即可） | `TestReadFileTooLarge`（稀疏文件断言读取前拒绝） | `file too large` | 部分：未提示"用 offset/limit 分块" | **A** |
 | F06 | 写入时磁盘满（小分区/quota 写满） | 无测试 | 目前走通用 `读取/写入失败: <err>` | 部分：需给出剩余空间检查建议 | **M** |
 | F07 | 写入只读文件（`attrib +R` / `chmod 444`） | `TestBinaryReadOnlyFile`（真实二进制 + 只读属性，已实跑） | `原子替换失败（HB-IO-001：检查路径权限、只读属性与剩余空间）: … Access is denied.` | 是 | **A** |
-| F08 | 权限不足（对临时目录 `icacls` 拒绝写入） | `TestSandboxMethodErrorBranches`（错误分支，非真实 ACL） | `HB-IO-001`：检查路径权限与剩余空间 | 是（错误码层） | **M** |
+| F08 | 权限不足（对临时目录 `icacls` 拒绝写入；对文件拒绝读取） | `TestWriteFilePermissionDenied`、`TestReadFilePermissionDenied`（真实 ACL，Windows 本地+CI） | 写入：`创建临时文件失败（HB-IO-001：检查路径权限、只读属性与剩余空间）`；读取：`读取失败（HB-IO-001：检查路径权限/ACL、只读属性与是否被占用）` | 是 | **A** |
 | F09 | `write_file`/`edit_file` 未读先写 | `TestGuard` | `please read the file before writing` | 是：先 `read_file` | **A** |
 | F10 | 读取后文件被外部改动再写 | `TestGuard`、`TestReadThenEdit` | `file changed since last read, please read again` | 是：重新读取 | **A** |
 | F11 | `edit_file`/`apply_patch` 锚点不唯一或不存在 | `TestEditAmbiguousAndNoMatch`、`TestApplyPatchAmbiguousAndMalformed` | `匹配到 N 处` / `未找到匹配` / 缺少 `Begin Patch` | 是：给出唯一上下文或修正格式 | **A** |
@@ -121,7 +121,7 @@
 
 1. **F06 磁盘满**：管理员 PowerShell 用 `diskpart` 创建 8MB VHD 并挂载到空盘符 → `hb run --cwd X:\work "写一个 100MB 文件"` → 记录是否给出"检查剩余空间"提示；`detach vhd` 清理。无管理员权限时如实记"未实测"。
 2. **F07 只读文件**：`Set-ItemProperty -Path .\tmp\a.txt -Name IsReadOnly $true` → 让模型 `write_file` 到该文件 → 记录提示，随后恢复属性。
-3. **F08 权限不足**：对临时目录 `icacls .\tmp /deny "$env:USERNAME:(M)"` → 写入 → 记录提示 → `icacls .\tmp /grant "$env:USERNAME:(M)"` 恢复。**不要对真实项目目录操作**。
+3. **F08 权限不足**：已自动化：`TestReadFilePermissionDenied` 对文件 deny `(R)`，`TestWriteFilePermissionDenied` 对目录 deny `(W)`，cleanup 自动恢复 ACL。手工复现仍可：对临时目录 `icacls .\tmp /deny "$env:USERNAME:(M)"` → 写入 → 记录提示 → `icacls .\tmp /grant "$env:USERNAME:(M)"` 恢复。**不要对真实项目目录操作**。
 4. **F20 断网**：`hb run --base-url http://127.0.0.1:9 "你好"` → 期望退出 6 + `HB-NET-001` + `hb doctor` 建议。
 5. **E2 百万文件**：在 `%TEMP%\hb-1m` 下生成 1,000,000 个空文件（需数分钟）→ `hb run --cwd %TEMP%\hb-1m "列出目录文件"` → 记录检查点 notice 与 `list_dir` 截断提示 → 删除目录。
 6. **E3 十分钟无输出**：让模型调用 `shell` 执行 `ping -n 600 127.0.0.1 > $null`（`timeout_ms=600000`）并用 `hb run --timeout 11m` → 观察 10 分钟后是否超时退出；记录是否有 `-v` 建议 → 结束残留进程。
@@ -136,7 +136,7 @@
 | E1 10MB 单行 | 生成 10MB 单行文件，模型调 `read_file`；e2e `TestBinaryHugeSingleLine` | 工具返回 `line too long: 单行超过 1MB，已拒绝读取；请先用 shell 把它切分成正常换行的文件…`；终态 `untested`（合法） | ✅ 通过 |
 | F07 只读文件 | 临时工作区 `chmod 0400` 后模型先读再写；e2e `TestBinaryReadOnlyFile` | 工具返回 `原子替换失败（HB-IO-001：检查路径权限、只读属性与剩余空间）: renameat … Access is denied.`；终态 `untested`，不崩溃 | ✅ 通过（提示已可操作） |
 | F06 磁盘满 | 需管理员创建 8MB VHD 挂载 | 当前会话**非管理员**，未能制造真实磁盘满 | ⏸ 未执行，不伪造 |
-| F08 权限不足 | 需对临时目录设置 deny ACL | 未执行（避免 ACL 误伤；可在隔离 VM 按 §5 步骤补测） | ⏸ 未执行 |
+| F08 权限不足 | 临时文件 deny `(R)`；临时目录 deny `(W)`；本地+Windows CI；cleanup 恢复 ACL | 读取返回 `读取失败（HB-IO-001：检查路径权限/ACL、只读属性与是否被占用）`；写入返回 `创建临时文件失败（HB-IO-001…）`；ACL 均恢复 | ✅ 通过（真实 ACL） |
 | E2 100 万文件 | 生成 1,000,000 空文件后 `hb run` | 未执行（生成耗时数分钟且占大量 inode；已用 501 文件单测验证截断逻辑） | ⏸ 未执行 |
 | E3 10 分钟无输出 | `timeout_ms=600000` + `hb run --timeout 11m` | 未执行（需真实等待 10 分钟；1s 超时与提示已由 `TestShellTimeout` 覆盖） | ⏸ 未执行 |
 | E4 50 万字输出 | 本地脚本化 SSE：100 片 × 5000 字，真实 `hb run`，每 30ms 采样 WorkingSet | 678ms 完成；内存峰值 **34–41MB**；终态 `untested`（纯文本合法），无崩溃 | ✅ 通过（内存未爆） |
@@ -146,8 +146,8 @@
 
 ## 6. 结论与后续
 
-- **修复后 30 条 TD04 状态**：**A 24 条 / I 3 条 / M 3 条 / G 0 条**；G1–G7 全部关闭，F07 已完成真实二进制实测。M 项为 F03（符号链接 Windows）、F06（磁盘满）、F08（权限不足）。
+- **修复后 30 条 TD04 状态**：**A 25 条 / I 3 条 / M 2 条 / G 0 条**；G1–G7 全部关闭，F07/F08 已完成真实环境实测。M 项为 F03（符号链接 Windows）、F06（磁盘满）。
 - **修复后 7 类 TD05 状态**：E1、E4、E5、E6、E7 已全部 **A**（E4 实测峰值 34–41MB）；E3 为 **A+M**（超时与提示已测，10 分钟真实等待待测）；E2 为 **A+M**（截断逻辑已测，百万文件目录待测）。
 - **验证**：`go test ./... -count=1` 全绿（Go 1.27.4 / windows-amd64）；12 条新增或修正测试单独 `-v -count=1` 通过。
 - **断流续写已接入**：适配器在缺少 `[DONE]`/`message_stop`/`response.completed` 时发 `Chunk{Disconnected}`；引擎追加已输出内容 + `ResumePrompt` 后同回合续写，最多 2 次，超限明确失败（`TestEngineResumeAfterDisconnect`、`TestEngineResumeRetriesExhausted`）。
-- **仍待办**：F06 磁盘满（需管理员）、F08 权限不足、E2 百万文件、E3 10 分钟真实等待（原因见 §5.1）。完成后才把 `roadmap-v1.0.md` 对应项从 `[~]` 改为 `[x]`。
+- **仍待办**：F06 磁盘满（需管理员）、E2 百万文件、E3 10 分钟真实等待（原因见 §5.1）。完成后才把 `roadmap-v1.0.md` 对应项从 `[~]` 改为 `[x]`。

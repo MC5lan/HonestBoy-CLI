@@ -4,6 +4,15 @@ TD06 要求累计 30 条真实使用中的“今天哪不舒服”。当前是�
 不补写、不编造；正式发布后按使用频率继续累计。正式 30 个连续自然日的空白模板见
 [`dogfood-template.md`](dogfood-template.md)，陌生人测试脚本见 [`stranger-test.md`](stranger-test.md)。
 
+## 2026-11-28
+
+52. 10 万文件搜索实测：Windows Defender 下无 rg **25.7s**、有 rg **4.7s**，Linux CI 无 rg **1.19s** / 有 rg **0.22s**。
+    修复 rg 无命中被误判为“不可用”导致的双扫（实测 31.3s → 4.8s），并改为流式读取、拿满 200 条即停；
+    按平台定验收口径（Linux <3s、Windows 有 rg <5s、无 rg 只保证可用 + doctor 提示），D15 关闭。
+53. 真实 ACL 拒绝场景：`read_file` 只返回 `statat ... Access is denied`，没有可操作提示。
+    现在权限错误在系统原文前输出 `HB-IO-001：检查路径权限/ACL、只读属性与是否被占用`；
+    新增 Windows 真实 ACL 读拒绝/写拒绝回归（cleanup 自动恢复 ACL），本地与 CI run `46151135067` 均通过。
+
 ## 2026-11-24
 
 18. TUI 交互专项排查（临时副本探针 + 回归测试），发现并修复：
