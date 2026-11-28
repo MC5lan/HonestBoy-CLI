@@ -188,6 +188,9 @@ func TestListDirTruncatesAt500(t *testing.T) {
 	if !strings.Contains(r.Output, "条目超过 500，请用 glob 缩小范围") {
 		t.Fatalf("missing truncation hint: %q", r.Output)
 	}
+	if !strings.HasPrefix(r.Output, "… 条目超过 500，请用 glob 缩小范围") {
+		t.Fatalf("truncation hint must be first because engine output is head-truncated: %q", r.Output)
+	}
 	if got := strings.Count(r.Output, "\n") + 1; got > maxListEntries+1 {
 		t.Fatalf("listed %d entries, want <= %d", got, maxListEntries+1)
 	}

@@ -715,6 +715,61 @@ func TestBinarySlowCommandTimeout(t *testing.T) {
 	}
 }
 
+// TD05 E2：百万文件目录下真实运行 list_dir，验证 500 条截断提示和耗时。
+// 目录由外部生成，避免每次测试都重建 100 万文件：
+//
+//	HB_E2E=1 HB_E2E_MILLION=1 HB_E2E_MILLION_DIR=<dir> go test ./e2e -run TestBinaryMillionFileList -v -timeout 20m
+func TestBinaryMillionFileList(t *testing.T) {
+	skipUnlessE2E(t)
+	if os.Getenv("HB_E2E_MILLION") != "1" {
+		t.Skip("set HB_E2E_MILLION=1 and HB_E2E_MILLION_DIR")
+	}
+	millionDir := os.Getenv("HB_E2E_MILLION_DIR")
+	if millionDir == "" {
+		t.Fatal("HB_E2E_MILLION_DIR is empty")
+	}
+	root := moduleRoot(t)
+	bin := buildBinary(t, root)
+
+	srv := testserver.New(t, testserver.Script{Responses: [][]string{
+		{
+			chatDelta("[SELF]\nconf: high\nmissing: none\nassumption: none\n"),
+			chatDelta("列出目录文件。\n"),
+			chatTool(0, "ls", "list_dir", `{"path":".","recursive":false}`),
+		},
+		{
+			chatDelta("[SELF]\nconf: high\nmissing: none\nassumption: none\n"),
+			chatTool(0, "done", "request_done", `{"summary":"目录已列出"}`),
+		},
+		{
+			chatDelta("[SELF]\nconf: high\nmissing: none\nassumption: none\n"),
+			chatTool(0, "done2", "request_done", `{"summary":"百万目录已列出"}`),
+		},
+		{
+			chatDelta("[SELF]\nconf: high\nmissing: none\nassumption: none\n"),
+			chatTool(0, "done3", "request_done", `{"summary":"不声称完成"}`),
+		},
+	}})
+
+	home := t.TempDir()
+	writeConfig(t, home, srv.URL)
+
+	start := time.Now()
+	cmd := exec.Command(bin, "run", "--json", "--cwd", millionDir, "--timeout", "15m", "列出目录文件")
+	cmd.Env = append(isolatedEnv(t, root), "LOCALAPPDATA="+home)
+	out, err := cmd.CombinedOutput()
+	elapsed := time.Since(start)
+	t.Logf("elapsed=%s err=%v requests=%d output_bytes=%d", elapsed, err, srv.RequestCount(), len(out))
+
+	text := string(out)
+	if !strings.Contains(text, "500") || !strings.Contains(text, "缩小范围") {
+		t.Fatalf("million-file list_dir did not truncate with hint after %s:\n%s", elapsed, text)
+	}
+	if !strings.Contains(text, "检查点已截断") {
+		t.Fatalf("checkpoint truncation notice missing after %s:\n%s", elapsed, text)
+	}
+}
+
 // TD04 F20 真实测量：端点连不上时退出 6，且提示可执行（不是裸 dial 错误）。
 func TestBinaryNetworkDownMessage(t *testing.T) {
 	skipUnlessE2E(t)

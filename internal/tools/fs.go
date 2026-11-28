@@ -290,7 +290,8 @@ func (t *ListDirTool) Run(ctx context.Context, args json.RawMessage) (Result, er
 	truncated := false
 	t.listDir(a.Path, "", 1, a.MaxDepth, &lines, &truncated)
 	if truncated {
-		lines = append(lines, "… 条目超过 500，请用 glob 缩小范围")
+		// 前置提示：引擎会截断工具输出，放在末尾会被截掉。
+		lines = append([]string{"… 条目超过 500，请用 glob 缩小范围"}, lines...)
 	}
 	return Result{Output: strings.Join(lines, "\n"), OK: true, Provenance: core.ProvObserved}, nil
 }
