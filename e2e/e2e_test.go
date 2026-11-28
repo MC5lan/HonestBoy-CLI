@@ -613,6 +613,53 @@ func TestBinaryDoctor(t *testing.T) {
 	}
 }
 
+// doctor --fix 必须在损坏 JSON 时重建默认配置，同时保留旧文件备份。
+func TestBinaryDoctorFixCorruptConfig(t *testing.T) {
+	skipUnlessE2E(t)
+	root := moduleRoot(t)
+	bin := buildBinary(t, root)
+
+	home := t.TempDir()
+	cfgDir := filepath.Join(home, "HB")
+	if err := os.MkdirAll(cfgDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cfgPath := filepath.Join(cfgDir, "config.json")
+	corrupt := []byte(`{"model":"old","api_key_env":"OLD_KEY"`)
+	if err := os.WriteFile(cfgPath, corrupt, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.Command(bin, "doctor", "--fix")
+	cmd.Env = append(isolatedEnv(t, root), "LOCALAPPDATA="+home)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("doctor --fix failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(string(out), "已重建默认配置") {
+		t.Fatalf("doctor --fix did not report rebuild:\n%s", out)
+	}
+
+	raw, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg map[string]any
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatalf("rebuilt config is not valid JSON: %v\n%s", err, raw)
+	}
+	if got := cfg["api_key_env"]; got != "HB_API_KEY" {
+		t.Fatalf("api_key_env = %v, want HB_API_KEY", got)
+	}
+	backup, err := os.ReadFile(cfgPath + ".bak")
+	if err != nil {
+		t.Fatalf("corrupt config backup missing: %v", err)
+	}
+	if string(backup) != string(corrupt) {
+		t.Fatalf("backup does not preserve corrupt config: %q", backup)
+	}
+}
+
 // TD04 F20 真实测量：端点连不上时退出 6，且提示可执行（不是裸 dial 错误）。
 func TestBinaryNetworkDownMessage(t *testing.T) {
 	skipUnlessE2E(t)

@@ -29,10 +29,23 @@ func RunDoctor(opts GlobalOptions, args []string) error {
 	}
 	cfg, cfgErr := store.Load()
 	fixed := false
+	backupOK := false
+	backupPath := store.ConfigPath() + ".bak"
 	if cfgErr != nil && fix {
+		// 重建前保留坏文件，方便用户手工找回自定义项。
+		if raw, err := os.ReadFile(store.ConfigPath()); err == nil {
+			backupOK = os.WriteFile(backupPath, raw, 0o600) == nil
+		}
 		cfg = store.DefaultConfig()
 		if err := store.Save(cfg); err == nil {
 			cfgErr, fixed = nil, true
+		}
+	}
+	if fixed {
+		if backupOK {
+			fmt.Fprintf(os.Stdout, "配置已损坏，已重建默认配置；旧文件备份：%s\n", backupPath)
+		} else {
+			fmt.Fprintln(os.Stdout, "配置已损坏，已重建默认配置（旧文件备份失败）")
 		}
 	}
 	wd, wdErr := ResolveWorkdir("", cfg.Workdir)
